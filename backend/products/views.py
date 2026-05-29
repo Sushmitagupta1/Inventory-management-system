@@ -9,6 +9,8 @@ class CategoryViewSet(viewsets.ModelViewSet):
     serializer_class = CategorySerializer
     permission_classes = [IsAuthenticated]
     search_fields = ["name"]
+    filterset_fields = ["parent"]
+    ordering_fields = ["name", "created_at"]
 
 
 class ProductViewSet(viewsets.ModelViewSet):
