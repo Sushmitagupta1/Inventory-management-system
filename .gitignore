@@ -18,6 +18,10 @@ env/
 # Django
 staticfiles/
 
+# Node / Frontend
+node_modules/
+frontend/dist/
+
 # IDE
 .vscode/
 .idea/
