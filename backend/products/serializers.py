@@ -17,3 +17,7 @@ class ProductSerializer(serializers.ModelSerializer):
             "id", "name", "sku", "description", "unit", "price",
             "category", "category_name", "created_at", "updated_at",
         ]
+        extra_kwargs = {
+            "price": {"min_value": 0},
+            "sku": {"required": True},
+        }

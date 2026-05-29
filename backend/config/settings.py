@@ -61,26 +61,19 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "config.wsgi.application"
 
-try:
-    import psycopg2
-    psycopg2.connect(
-        dbname=os.environ.get("DB_NAME", "inventory"),
-        user=os.environ.get("DB_USER", "postgres"),
-        password=os.environ.get("DB_PASSWORD", ""),
-        host=os.environ.get("DB_HOST", "localhost"),
-        port=os.environ.get("DB_PORT", "5432"),
-    )
+_db_engine = os.environ.get("DB_ENGINE", "sqlite3")
+if _db_engine == "postgresql":
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.postgresql",
-            "NAME": os.environ.get("DB_NAME", "inventory"),
-            "USER": os.environ.get("DB_USER", "postgres"),
+            "NAME": os.environ["DB_NAME"],
+            "USER": os.environ["DB_USER"],
             "PASSWORD": os.environ["DB_PASSWORD"],
             "HOST": os.environ.get("DB_HOST", "localhost"),
             "PORT": os.environ.get("DB_PORT", "5432"),
         }
     }
-except Exception:
+else:
     DATABASES = {
         "default": {
             "ENGINE": "django.db.backends.sqlite3",
