@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { Filter } from 'lucide-react'
 import api from '../lib/api'
 import type { Stock, Warehouse } from '../types'
 
@@ -34,58 +35,74 @@ export default function StockPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['stock'] })
-      setAdjustModal(null)
-      setAdjustQty(0)
+      setAdjustModal(null); setAdjustQty(0)
     },
   })
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Stock</h1>
-      <div className="mb-4">
-        <select value={warehouseFilter} onChange={(e) => setWarehouseFilter(e.target.value)} className="border rounded-md px-3 py-2">
-          <option value="">All Warehouses</option>
-          {warehouses?.results.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
-        </select>
+    <div className="animate-fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Stock</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Monitor and adjust inventory levels</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Filter className="h-4 w-4 text-slate-400" />
+          <select value={warehouseFilter} onChange={(e) => setWarehouseFilter(e.target.value)} className="input w-auto">
+            <option value="">All Warehouses</option>
+            {warehouses?.results.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          </select>
+        </div>
       </div>
 
       {adjustModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-lg font-bold mb-4">Adjust Stock: {adjustModal.product_name}</h2>
-            <p className="text-sm text-slate-500 mb-4">Current: {adjustModal.quantity} | Reorder: {adjustModal.reorder_level}</p>
-            <div className="mb-3">
-              <label className="block text-sm font-medium mb-1">Change Quantity (use negative to reduce)</label>
-              <input type="number" value={adjustQty} onChange={(e) => setAdjustQty(Number(e.target.value))} className="w-full border rounded-md px-3 py-2" />
+        <div className="modal-overlay">
+          <div className="modal-content max-w-md animate-slide-up">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-semibold text-slate-900">Adjust Stock</h2>
             </div>
-            <div className="flex justify-end gap-3">
-              <button onClick={() => setAdjustModal(null)} className="px-4 py-2 border rounded-md text-sm">Cancel</button>
-              <button onClick={() => adjustMutation.mutate()} className="px-4 py-2 bg-slate-900 text-white rounded-md text-sm">Adjust</button>
+            <div className="p-6">
+              <div className="mb-4 p-3 rounded-lg bg-slate-50">
+                <p className="font-medium text-slate-900">{adjustModal.product_name}</p>
+                <p className="text-sm text-slate-500 mt-0.5">Current: {adjustModal.quantity} &middot; Reorder: {adjustModal.reorder_level}</p>
+              </div>
+              <div>
+                <label className="label">Change Quantity (negative to reduce)</label>
+                <input type="number" value={adjustQty} onChange={(e) => setAdjustQty(Number(e.target.value))} className="input" placeholder="e.g. 10 or -5" />
+              </div>
+            </div>
+            <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+              <button onClick={() => setAdjustModal(null)} className="btn-secondary">Cancel</button>
+              <button onClick={() => adjustMutation.mutate()} className="btn-primary">Adjust</button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50">
-            <tr><th className="text-left px-4 py-3 font-medium">Product</th><th className="text-left px-4 py-3 font-medium">SKU</th><th className="text-left px-4 py-3 font-medium">Warehouse</th><th className="text-left px-4 py-3 font-medium">Quantity</th><th className="text-left px-4 py-3 font-medium">Reorder</th><th className="text-right px-4 py-3 font-medium">Actions</th></tr>
-          </thead>
-          <tbody>
-            {data?.results.map((s) => (
-              <tr key={s.id} className={`border-t hover:bg-slate-50 ${s.quantity <= s.reorder_level ? 'bg-red-50' : ''}`}>
-                <td className="px-4 py-3">{s.product_name}</td>
-                <td className="px-4 py-3 font-mono">{s.product_sku}</td>
-                <td className="px-4 py-3">{s.warehouse_name}</td>
-                <td className="px-4 py-3 font-medium">{s.quantity}</td>
-                <td className="px-4 py-3">{s.reorder_level}</td>
-                <td className="px-4 py-3 text-right">
-                  <button onClick={() => { setAdjustModal(s); setAdjustQty(0) }} className="text-sm text-blue-600 hover:underline">Adjust</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      <div className="card">
+        <div className="table-container">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50">
+              <tr><th className="table-header px-4 py-3">Product</th><th className="table-header px-4 py-3">SKU</th><th className="table-header px-4 py-3">Warehouse</th><th className="table-header px-4 py-3">Quantity</th><th className="table-header px-4 py-3">Reorder</th><th className="table-header px-4 py-3 text-right">Actions</th></tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data?.results.map((s) => (
+                <tr key={s.id} className={`hover:bg-slate-50 transition-colors ${s.quantity <= s.reorder_level ? 'bg-red-50/50' : ''}`}>
+                  <td className="px-4 py-3 font-medium text-slate-900">{s.product_name}</td>
+                  <td className="px-4 py-3 font-mono text-slate-600">{s.product_sku}</td>
+                  <td className="px-4 py-3 text-slate-600">{s.warehouse_name}</td>
+                  <td className="px-4 py-3">
+                    <span className={`font-medium ${s.quantity <= s.reorder_level ? 'text-red-600' : 'text-slate-900'}`}>{s.quantity}</span>
+                  </td>
+                  <td className="px-4 py-3 text-slate-600">{s.reorder_level}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => { setAdjustModal(s); setAdjustQty(0) }} className="btn-ghost text-xs cursor-pointer">Adjust</button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

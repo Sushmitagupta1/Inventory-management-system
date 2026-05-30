@@ -27,10 +27,7 @@ export default function Categories() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
-      setShowForm(false)
-      setEditing(null)
-      setName('')
-      setParent('')
+      setShowForm(false); setEditing(null); setName(''); setParent('')
     },
   })
 
@@ -40,61 +37,70 @@ export default function Categories() {
   })
 
   return (
-    <div>
+    <div className="animate-fade-in">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">Categories</h1>
-        <button onClick={() => { setEditing(null); setName(''); setParent(''); setShowForm(true) }} className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-md text-sm">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Categories</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Organize products into categories</p>
+        </div>
+        <button onClick={() => { setEditing(null); setName(''); setParent(''); setShowForm(true) }} className="btn-primary">
           <Plus className="h-4 w-4" /> Add Category
         </button>
       </div>
 
       {showForm && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 w-full max-w-md">
-            <h2 className="text-lg font-bold mb-4">{editing ? 'Edit' : 'New'} Category</h2>
-            <div className="mb-3">
-              <label className="block text-sm font-medium mb-1">Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="w-full border rounded-md px-3 py-2" />
+        <div className="modal-overlay">
+          <div className="modal-content animate-slide-up">
+            <div className="px-6 py-4 border-b border-slate-200">
+              <h2 className="text-lg font-semibold text-slate-900">{editing ? 'Edit' : 'New'} Category</h2>
             </div>
-            <div className="mb-3">
-              <label className="block text-sm font-medium mb-1">Parent Category</label>
-              <select value={parent} onChange={(e) => setParent(e.target.value)} className="w-full border rounded-md px-3 py-2">
-                <option value="">None (top-level)</option>
-                {data?.results.filter((c) => !c.parent || c.id === editing?.id).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="label">Name</label>
+                <input value={name} onChange={(e) => setName(e.target.value)} className="input" />
+              </div>
+              <div>
+                <label className="label">Parent Category</label>
+                <select value={parent} onChange={(e) => setParent(e.target.value)} className="input">
+                  <option value="">None (top-level)</option>
+                  {data?.results.filter((c) => !c.parent || c.id === editing?.id).map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
             </div>
-            <div className="flex justify-end gap-3 mt-6">
-              <button onClick={() => setShowForm(false)} className="px-4 py-2 border rounded-md text-sm">Cancel</button>
-              <button onClick={() => mutation.mutate()} className="px-4 py-2 bg-slate-900 text-white rounded-md text-sm">{editing ? 'Update' : 'Create'}</button>
+            <div className="px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+              <button onClick={() => setShowForm(false)} className="btn-secondary">Cancel</button>
+              <button onClick={() => mutation.mutate()} className="btn-primary">{editing ? 'Update' : 'Create'}</button>
             </div>
           </div>
         </div>
       )}
 
-      <div className="bg-white rounded-lg shadow">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50">
-            <tr>
-              <th className="text-left px-4 py-3 font-medium">Name</th>
-              <th className="text-left px-4 py-3 font-medium">Parent</th>
-              <th className="text-right px-4 py-3 font-medium">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data?.results.map((c) => (
-              <tr key={c.id} className="border-t hover:bg-slate-50">
-                <td className="px-4 py-3">{c.name}</td>
-                <td className="px-4 py-3 text-slate-500">{data.results.find((p) => p.id === c.parent)?.name || '-'}</td>
-                <td className="px-4 py-3 text-right">
-                  <button onClick={() => { setEditing(c); setName(c.name); setParent(String(c.parent || '')); setShowForm(true) }} className="p-1 hover:text-blue-600"><Pencil className="h-4 w-4" /></button>
-                  <button onClick={() => deleteMutation.mutate(c.id)} className="p-1 hover:text-red-600 ml-1"><Trash2 className="h-4 w-4" /></button>
-                </td>
+      <div className="card">
+        <div className="table-container">
+          <table className="w-full text-sm">
+            <thead className="bg-slate-50">
+              <tr>
+                <th className="table-header px-4 py-3">Name</th>
+                <th className="table-header px-4 py-3">Parent</th>
+                <th className="table-header px-4 py-3 text-right">Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {data?.results.map((c) => (
+                <tr key={c.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
+                  <td className="px-4 py-3 text-slate-500">{data.results.find((p) => p.id === c.parent)?.name || <span className="text-slate-300">—</span>}</td>
+                  <td className="px-4 py-3 text-right">
+                    <button onClick={() => { setEditing(c); setName(c.name); setParent(String(c.parent || '')); setShowForm(true) }} className="btn-ghost p-1.5"><Pencil className="h-4 w-4" /></button>
+                    <button onClick={() => deleteMutation.mutate(c.id)} className="btn-ghost p-1.5 text-red-500 hover:text-red-700"><Trash2 className="h-4 w-4" /></button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )

@@ -1,20 +1,28 @@
 import { useQuery } from '@tanstack/react-query'
-import { Package, AlertTriangle, TrendingUp, ShoppingCart } from 'lucide-react'
+import { Package, AlertTriangle, TrendingUp, ShoppingCart, ArrowUp, ArrowDown } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import api from '../lib/api'
 import type { Stock, SalesOrder } from '../types'
 
-function StatCard({ icon: Icon, label, value, color }: {
-  icon: React.ElementType; label: string; value: string | number; color: string
+function StatCard({ icon: Icon, label, value, color, trend }: {
+  icon: React.ElementType; label: string; value: string | number; color: string; trend?: { dir: 'up' | 'down'; text: string }
 }) {
   return (
-    <div className="bg-white rounded-lg shadow p-4 flex items-center gap-4">
-      <div className={`p-3 rounded-full ${color}`}>
-        <Icon className="h-6 w-6 text-white" />
-      </div>
-      <div>
-        <p className="text-sm text-slate-500">{label}</p>
-        <p className="text-2xl font-bold">{value}</p>
+    <div className="card p-5 hover:shadow-md transition-shadow duration-200 animate-fade-in">
+      <div className="flex items-start justify-between">
+        <div>
+          <p className="text-sm text-slate-500 font-medium">{label}</p>
+          <p className="text-2xl font-bold mt-1 text-slate-900">{value}</p>
+          {trend && (
+            <p className={`text-xs mt-1 flex items-center gap-1 ${trend.dir === 'up' ? 'text-emerald-600' : 'text-red-600'}`}>
+              {trend.dir === 'up' ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
+              {trend.text}
+            </p>
+          )}
+        </div>
+        <div className={`p-3 rounded-xl ${color}`}>
+          <Icon className="h-5 w-5 text-white" />
+        </div>
       </div>
     </div>
   )
@@ -50,58 +58,86 @@ export default function Dashboard() {
     total: parseFloat(so.total || '0'),
   }))
 
+  const totalRevenue = salesData?.results?.reduce((s, o) => s + parseFloat(o.total || '0'), 0) || 0
+
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Dashboard</h1>
+    <div className="animate-fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Overview of your inventory system</p>
+        </div>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard icon={Package} label="Total Products" value={productData ?? '...'} color="bg-blue-600" />
-        <StatCard icon={AlertTriangle} label="Low Stock Items" value={alertData?.count ?? '...'} color="bg-red-600" />
-        <StatCard icon={ShoppingCart} label="Recent Orders" value={salesData?.count ?? '...'} color="bg-green-600" />
-        <StatCard icon={TrendingUp} label="Total Revenue" value={salesData?.results?.reduce((s, o) => s + parseFloat(o.total || '0'), 0).toFixed(2) ?? '...'} color="bg-purple-600" />
+        <StatCard icon={AlertTriangle} label="Low Stock Items" value={alertData?.count ?? '...'} color="bg-amber-500" trend={{ dir: 'up', text: `${alertData?.count || 0} items below reorder` }} />
+        <StatCard icon={ShoppingCart} label="Recent Orders" value={salesData?.count ?? '...'} color="bg-emerald-600" />
+        <StatCard icon={TrendingUp} label="Total Revenue" value={`$${totalRevenue.toFixed(2)}`} color="bg-violet-600" trend={{ dir: 'up', text: 'From recent sales' }} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg shadow p-4">
-          <h2 className="font-semibold mb-4">Recent Sales</h2>
-          <div className="h-64">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData.slice(0, 10)}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="name" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="total" fill="#3b82f6" />
-              </BarChart>
-            </ResponsiveContainer>
+        <div className="card">
+          <div className="card-header">
+            <h2 className="font-semibold text-slate-900">Sales Trend</h2>
+          </div>
+          <div className="card-body">
+            <div className="h-72">
+              {chartData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData.slice(0, 10)}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                    <XAxis dataKey="name" tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                    <YAxis tick={{ fontSize: 12 }} stroke="#94a3b8" />
+                    <Tooltip
+                      contentStyle={{ borderRadius: 8, border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
+                    />
+                    <Bar dataKey="total" fill="#3b82f6" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+                  No sales data yet
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-4">
-          <h2 className="font-semibold mb-4">Low Stock Alerts</h2>
-          {alertData?.results?.length ? (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left text-slate-500">
-                  <th className="pb-2">Product</th>
-                  <th className="pb-2">Warehouse</th>
-                  <th className="pb-2">Qty</th>
-                  <th className="pb-2">Reorder</th>
-                </tr>
-              </thead>
-              <tbody>
-                {alertData.results.slice(0, 5).map((item) => (
-                  <tr key={item.id} className="border-t">
-                    <td className="py-2">{item.product_name}</td>
-                    <td className="py-2">{item.warehouse_name}</td>
-                    <td className="py-2 text-red-600 font-medium">{item.quantity}</td>
-                    <td className="py-2">{item.reorder_level}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <p className="text-slate-400 text-sm">No low stock items</p>
-          )}
+        <div className="card">
+          <div className="card-header">
+            <h2 className="font-semibold text-slate-900">Low Stock Alerts</h2>
+          </div>
+          <div className="card-body p-0">
+            {alertData?.results?.length ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-100">
+                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Product</th>
+                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Warehouse</th>
+                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Qty</th>
+                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Reorder</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {alertData.results.slice(0, 5).map((item) => (
+                      <tr key={item.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
+                        <td className="px-6 py-3 font-medium text-slate-900">{item.product_name}</td>
+                        <td className="px-6 py-3 text-slate-600">{item.warehouse_name}</td>
+                        <td className="px-6 py-3">
+                          <span className="badge-red">{item.quantity}</span>
+                        </td>
+                        <td className="px-6 py-3 text-slate-600">{item.reorder_level}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="p-6 text-center text-slate-400 text-sm">No low stock items</div>
+            )}
+          </div>
         </div>
       </div>
     </div>

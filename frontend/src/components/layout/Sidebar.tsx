@@ -20,24 +20,27 @@ const links = [
 export default function Sidebar() {
   return (
     <aside className="w-64 bg-slate-900 text-slate-100 flex flex-col h-screen">
-      <div className="p-4 text-lg font-bold border-b border-slate-700">
-        Inventory
+      <div className="h-14 flex items-center gap-2 px-5 border-b border-slate-800">
+        <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center text-white text-xs font-bold">
+          I
+        </div>
+        <span className="font-semibold text-sm tracking-wide">Inventory</span>
       </div>
-      <nav className="flex-1 overflow-y-auto p-2 space-y-1">
+      <nav className="flex-1 overflow-y-auto p-3 space-y-0.5">
         {links.map((link) => (
           <NavLink
             key={link.to}
             to={link.to}
             end={link.to === '/'}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
+              `flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200 ${
                 isActive
-                  ? 'bg-slate-700 text-white'
-                  : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                  ? 'bg-blue-600/20 text-blue-300 font-medium'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
               }`
             }
           >
-            <link.icon className="h-4 w-4" />
+            <link.icon className="h-4 w-4 shrink-0" />
             {link.label}
           </NavLink>
         ))}

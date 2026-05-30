@@ -18,9 +18,7 @@ export default function Reports() {
       if (dateFrom) params.set('date_from', dateFrom)
       if (dateTo) params.set('date_to', dateTo)
     }
-    const response = await api.get(`/reports/${type}/?${params.toString()}`, {
-      responseType: 'blob',
-    })
+    const response = await api.get(`/reports/${type}/?${params.toString()}`, { responseType: 'blob' })
     const blob = new Blob([response.data])
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -31,51 +29,58 @@ export default function Reports() {
   }
 
   return (
-    <div>
-      <h1 className="text-2xl font-bold mb-6">Reports</h1>
+    <div className="animate-fade-in">
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Reports</h1>
+          <p className="text-sm text-slate-500 mt-0.5">Export inventory and sales data</p>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-lg font-semibold mb-4">Inventory Report</h2>
-          <div className="space-y-3 mb-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Warehouse ID (optional)</label>
-              <input value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="w-full border rounded-md px-3 py-2" placeholder="Leave blank for all" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Category ID (optional)</label>
-              <input value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="w-full border rounded-md px-3 py-2" placeholder="Leave blank for all" />
-            </div>
+        <div className="card">
+          <div className="card-header">
+            <h2 className="font-semibold text-slate-900">Inventory Report</h2>
           </div>
-          <div className="flex gap-3">
-            <button onClick={() => downloadReport('inventory', 'pdf')} className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-md text-sm hover:bg-slate-800">
-              <FileText className="h-4 w-4" /> Download PDF
-            </button>
-            <button onClick={() => downloadReport('inventory', 'xlsx')} className="flex items-center gap-2 border border-slate-300 px-4 py-2 rounded-md text-sm hover:bg-slate-50">
-              <FileSpreadsheet className="h-4 w-4" /> Download Excel
-            </button>
+          <div className="card-body">
+            <div className="space-y-4 mb-6">
+              <div>
+                <label className="label">Warehouse</label>
+                <input value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} className="input" placeholder="Leave blank for all" />
+              </div>
+              <div>
+                <label className="label">Category</label>
+                <input value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="input" placeholder="Leave blank for all" />
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => downloadReport('inventory', 'pdf')} className="btn-primary"><FileText className="h-4 w-4" /> Download PDF</button>
+              <button onClick={() => downloadReport('inventory', 'xlsx')} className="btn-secondary"><FileSpreadsheet className="h-4 w-4" /> Download Excel</button>
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow p-6">
-          <h2 className="text-lg font-semibold mb-4">Sales Report</h2>
-          <div className="space-y-3 mb-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Date From</label>
-              <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="w-full border rounded-md px-3 py-2" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Date To</label>
-              <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="w-full border rounded-md px-3 py-2" />
-            </div>
+        <div className="card">
+          <div className="card-header">
+            <h2 className="font-semibold text-slate-900">Sales Report</h2>
           </div>
-          <div className="flex gap-3">
-            <button onClick={() => downloadReport('sales', 'pdf')} className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-md text-sm hover:bg-slate-800">
-              <FileText className="h-4 w-4" /> Download PDF
-            </button>
-            <button onClick={() => downloadReport('sales', 'xlsx')} className="flex items-center gap-2 border border-slate-300 px-4 py-2 rounded-md text-sm hover:bg-slate-50">
-              <FileSpreadsheet className="h-4 w-4" /> Download Excel
-            </button>
+          <div className="card-body">
+            <div className="space-y-4 mb-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="label">Date From</label>
+                  <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="input" />
+                </div>
+                <div>
+                  <label className="label">Date To</label>
+                  <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="input" />
+                </div>
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <button onClick={() => downloadReport('sales', 'pdf')} className="btn-primary"><FileText className="h-4 w-4" /> Download PDF</button>
+              <button onClick={() => downloadReport('sales', 'xlsx')} className="btn-secondary"><FileSpreadsheet className="h-4 w-4" /> Download Excel</button>
+            </div>
           </div>
         </div>
       </div>
