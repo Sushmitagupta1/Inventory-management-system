@@ -1,12 +1,23 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Plus, Send, CheckCircle, Truck, Package, FileDown } from 'lucide-react'
 import api from '../lib/api'
 import type { PurchaseOrder, Supplier } from '../types'
 
+const STATUS_MAP: Record<string, { label: string; className: string }> = {
+  draft: { label: 'Draft', className: 'badge-slate' },
+  pending_approval: { label: 'Pending Approval', className: 'badge-yellow' },
+  approved: { label: 'Approved', className: 'badge-blue' },
+  ordered: { label: 'Ordered', className: 'badge-indigo' },
+  partially_received: { label: 'Partially Received', className: 'badge-purple' },
+  completed: { label: 'Completed', className: 'badge-green' },
+  cancelled: { label: 'Cancelled', className: 'badge-red' },
+}
+
 export default function Purchases() {
-  const [showForm, setShowForm] = useState(false)
   const [page, setPage] = useState(1)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ supplier: '', notes: '', expected_delivery_date: '' })
   const queryClient = useQueryClient()
 
   const { data } = useQuery({
@@ -25,33 +36,85 @@ export default function Purchases() {
     },
   })
 
-  const [form, setForm] = useState({ supplier: '', notes: '' })
-
   const createMutation = useMutation({
     mutationFn: async () => {
-      await api.post('/purchase-orders/', { supplier: Number(form.supplier), notes: form.notes })
+      const payload: Record<string, unknown> = { supplier: Number(form.supplier), notes: form.notes }
+      if (form.expected_delivery_date) payload.expected_delivery_date = form.expected_delivery_date
+      await api.post('/purchase-orders/', payload)
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['purchases'] })
-      setShowForm(false); setForm({ supplier: '', notes: '' })
+      setShowForm(false)
+      setForm({ supplier: '', notes: '', expected_delivery_date: '' })
     },
   })
 
-  const receiveMutation = useMutation({
-    mutationFn: async (po: PurchaseOrder) => {
-      const warehouseId = prompt('Enter warehouse ID to receive into:')
-      if (!warehouseId) return
-      await api.post(`/purchase-orders/${po.id}/receive/`, { warehouse_id: Number(warehouseId) })
+  const workflowMutation = useMutation({
+    mutationFn: async ({ id, action }: { id: number; action: string }) => {
+      await api.post(`/purchase-orders/${id}/${action}/`)
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['purchases'] }),
   })
+
+  const receiveMutation = useMutation({
+    mutationFn: async (id: number) => {
+      const warehouseId = prompt('Enter warehouse ID to receive into:')
+      if (!warehouseId) return Promise.reject()
+      await api.post(`/purchase-orders/${id}/receive/`, { warehouse_id: Number(warehouseId) })
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['purchases'] }),
+  })
+
+  const StatusBadge = ({ status }: { status: string }) => {
+    const s = STATUS_MAP[status] || { label: status, className: 'badge-slate' }
+    return <span className={s.className}>{s.label}</span>
+  }
+
+  const WorkflowButtons = ({ po }: { po: PurchaseOrder }) => {
+    const btns: { label: string; icon: React.ReactNode; action?: string; onClick?: () => void }[] = []
+
+    if (po.status === 'draft') {
+      btns.push({ label: 'Submit', icon: <Send className="h-3.5 w-3.5" />, action: 'submit' })
+    }
+    if (po.status === 'pending_approval') {
+      btns.push({ label: 'Approve', icon: <CheckCircle className="h-3.5 w-3.5" />, action: 'approve' })
+    }
+    if (po.status === 'approved') {
+      btns.push({ label: 'Order', icon: <Truck className="h-3.5 w-3.5" />, action: 'order' })
+    }
+    if (po.status === 'ordered' || po.status === 'partially_received') {
+      btns.push({ label: 'Receive', icon: <Package className="h-3.5 w-3.5" />, onClick: () => receiveMutation.mutate(po.id) })
+    }
+    if (po.status !== 'draft') {
+      btns.push({
+        label: 'PDF',
+        icon: <FileDown className="h-3.5 w-3.5" />,
+        onClick: () => window.open(`${api.defaults.baseURL}/purchase-orders/${po.id}/pdf/`, '_blank'),
+      })
+    }
+
+    return (
+      <div className="flex gap-1 justify-end">
+        {btns.map((b) => (
+          <button
+            key={b.label}
+            onClick={() => b.onClick?.() || workflowMutation.mutate({ id: po.id, action: b.action! })}
+            className="btn-ghost p-1.5 text-xs flex items-center gap-1"
+            title={b.label}
+          >
+            {b.icon}
+          </button>
+        ))}
+      </div>
+    )
+  }
 
   return (
     <div className="animate-fade-in">
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Purchase Orders</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Manage incoming inventory</p>
+          <p className="text-sm text-slate-500 mt-0.5">Manage incoming inventory with approval workflow</p>
         </div>
         <button onClick={() => setShowForm(true)} className="btn-primary"><Plus className="h-4 w-4" /> New Purchase Order</button>
       </div>
@@ -71,6 +134,10 @@ export default function Purchases() {
                 </select>
               </div>
               <div>
+                <label className="label">Expected Delivery Date</label>
+                <input type="date" value={form.expected_delivery_date} onChange={(e) => setForm({ ...form, expected_delivery_date: e.target.value })} className="input" />
+              </div>
+              <div>
                 <label className="label">Notes</label>
                 <textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="input" rows={3} />
               </div>
@@ -87,7 +154,14 @@ export default function Purchases() {
         <div className="table-container">
           <table className="w-full text-sm">
             <thead className="bg-slate-50">
-              <tr><th className="table-header px-4 py-3">PO #</th><th className="table-header px-4 py-3">Supplier</th><th className="table-header px-4 py-3">Date</th><th className="table-header px-4 py-3">Status</th><th className="table-header px-4 py-3">Total</th><th className="table-header px-4 py-3 text-right">Actions</th></tr>
+              <tr>
+                <th className="table-header px-4 py-3">PO #</th>
+                <th className="table-header px-4 py-3">Supplier</th>
+                <th className="table-header px-4 py-3">Date</th>
+                <th className="table-header px-4 py-3">Status</th>
+                <th className="table-header px-4 py-3">Total</th>
+                <th className="table-header px-4 py-3 text-right">Actions</th>
+              </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data?.results.map((po) => (
@@ -95,18 +169,9 @@ export default function Purchases() {
                   <td className="px-4 py-3 font-mono text-sm text-slate-900">{po.po_number}</td>
                   <td className="px-4 py-3 text-slate-900">{po.supplier_name}</td>
                   <td className="px-4 py-3 text-slate-600">{po.order_date}</td>
-                  <td className="px-4 py-3">
-                    {po.status === 'received' && <span className="badge-green">Received</span>}
-                    {po.status === 'submitted' && <span className="badge-blue">Submitted</span>}
-                    {po.status === 'cancelled' && <span className="badge-red">Cancelled</span>}
-                    {po.status === 'draft' && <span className="badge-slate">Draft</span>}
-                  </td>
-                  <td className="px-4 py-3 text-slate-900">${parseFloat(po.total || '0').toFixed(2)}</td>
-                  <td className="px-4 py-3 text-right">
-                    {po.status === 'submitted' && (
-                      <button onClick={() => receiveMutation.mutate(po)} className="btn-ghost text-xs text-emerald-600 hover:text-emerald-800 cursor-pointer">Receive</button>
-                    )}
-                  </td>
+                  <td className="px-4 py-3"><StatusBadge status={po.status} /></td>
+                  <td className="px-4 py-3 text-slate-900 font-medium">${parseFloat(po.total || '0').toFixed(2)}</td>
+                  <td className="px-4 py-3"><WorkflowButtons po={po} /></td>
                 </tr>
               ))}
             </tbody>
