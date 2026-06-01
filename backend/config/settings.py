@@ -27,6 +27,7 @@ INSTALLED_APPS = [
     "purchases",
     "sales",
     "barcodes",
+    "grn",
     "activity_log",
     "reports",
 ]
