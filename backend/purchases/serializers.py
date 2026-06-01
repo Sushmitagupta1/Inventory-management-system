@@ -19,5 +19,7 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
         fields = [
             "id", "po_number", "supplier", "supplier_name",
             "order_date", "status", "total", "notes", "created_by", "created_at", "items",
+            "expected_delivery_date", "tax_percent", "tax_amount", "subtotal",
+            "approved_by", "approved_at",
         ]
-        read_only_fields = ["po_number", "total", "created_by", "created_at"]
+        read_only_fields = ["po_number", "total", "subtotal", "tax_amount", "created_by", "created_at"]

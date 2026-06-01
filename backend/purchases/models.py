@@ -5,8 +5,11 @@ from django.conf import settings
 class PurchaseOrder(models.Model):
     STATUS_CHOICES = [
         ("draft", "Draft"),
-        ("submitted", "Submitted"),
-        ("received", "Received"),
+        ("pending_approval", "Pending Approval"),
+        ("approved", "Approved"),
+        ("ordered", "Ordered"),
+        ("partially_received", "Partially Received"),
+        ("completed", "Completed"),
         ("cancelled", "Cancelled"),
     ]
     po_number = models.CharField(max_length=100, unique=True)
@@ -17,6 +20,14 @@ class PurchaseOrder(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="draft")
     total = models.DecimalField(max_digits=14, decimal_places=2, default=0)
     notes = models.TextField(blank=True)
+    expected_delivery_date = models.DateField(null=True, blank=True)
+    tax_percent = models.DecimalField(max_digits=5, decimal_places=2, default=0)
+    tax_amount = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    subtotal = models.DecimalField(max_digits=14, decimal_places=2, default=0)
+    approved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="approved_purchase_orders"
+    )
+    approved_at = models.DateTimeField(null=True, blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
     )
