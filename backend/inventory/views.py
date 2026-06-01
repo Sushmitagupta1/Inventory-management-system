@@ -3,8 +3,8 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import F
-from .models import Warehouse, Stock
-from .serializers import WarehouseSerializer, StockSerializer, StockAdjustSerializer
+from .models import Warehouse, Stock, StockBatch, StockMovement
+from .serializers import WarehouseSerializer, StockSerializer, StockAdjustSerializer, StockBatchSerializer, StockMovementSerializer
 
 
 class WarehouseViewSet(viewsets.ModelViewSet):
@@ -40,3 +40,18 @@ class StockViewSet(viewsets.ModelViewSet):
         stock.quantity += serializer.validated_data["quantity"]
         stock.save()
         return Response(StockSerializer(stock).data, status=status.HTTP_200_OK)
+
+
+class StockBatchViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = StockBatch.objects.select_related("product", "warehouse").all()
+    serializer_class = StockBatchSerializer
+    permission_classes = [IsAuthenticated]
+    filterset_fields = ["product", "warehouse", "status"]
+    search_fields = ["batch_number", "product__name"]
+
+
+class StockMovementViewSet(viewsets.ReadOnlyModelViewSet):
+    queryset = StockMovement.objects.select_related("product", "warehouse", "batch").all()
+    serializer_class = StockMovementSerializer
+    permission_classes = [IsAuthenticated]
+    filterset_fields = ["product", "warehouse", "movement_type"]

@@ -41,3 +41,15 @@ class StockAPITest(APITestCase):
         self.assertEqual(response.status_code, 200)
         stock.refresh_from_db()
         self.assertEqual(stock.quantity, 15)
+
+
+class StockBatchTest(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="testuser", password="testpass")
+        self.client.force_authenticate(user=self.user)
+        self.product = Product.objects.create(name="Widget", sku="W-001", price=5.00)
+        self.warehouse = Warehouse.objects.create(name="Main")
+
+    def test_list_batches(self):
+        response = self.client.get("/api/v1/stock-batches/")
+        self.assertEqual(response.status_code, 200)
