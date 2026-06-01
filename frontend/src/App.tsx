@@ -14,6 +14,11 @@ import StockMovements from './pages/StockMovements'
 import Sales from './pages/Sales'
 import Barcodes from './pages/Barcodes'
 import Reports from './pages/Reports'
+import Factories from './pages/Factories'
+import Outlets from './pages/Outlets'
+import Transfers from './pages/Transfers'
+import Challans from './pages/Challans'
+import WastagePage from './pages/Wastage'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('access_token')
@@ -46,6 +51,11 @@ export default function App() {
           <Route path="/sales" element={<Sales />} />
           <Route path="/barcodes" element={<Barcodes />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/factories" element={<Factories />} />
+          <Route path="/outlets" element={<Outlets />} />
+          <Route path="/transfers" element={<Transfers />} />
+          <Route path="/challans" element={<Challans />} />
+          <Route path="/wastage" element={<WastagePage />} />
         </Route>
       </Routes>
     </BrowserRouter>

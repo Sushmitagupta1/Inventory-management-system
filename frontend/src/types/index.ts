@@ -12,6 +12,7 @@ export interface Product {
   sku: string
   description: string
   unit: string
+  product_type: 'raw_material' | 'finished_good' | 'packaging'
   price: string
   category: number | null
   category_name: string | null
@@ -177,6 +178,100 @@ export interface ActivityLog {
   object_id: number
   object_repr: string
   details: Record<string, unknown>
+  created_at: string
+}
+
+export interface Factory {
+  id: number
+  code: string
+  name: string
+  address: string
+  manager_name: string
+  contact: string
+  capacity: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface Outlet {
+  id: number
+  code: string
+  name: string
+  outlet_type: 'restaurant' | 'retail' | 'cafe' | 'other'
+  address: string
+  contact: string
+  is_active: boolean
+  created_at: string
+  updated_at: string
+}
+
+export interface TransferItem {
+  id: number
+  product: number
+  product_name: string
+  quantity: number
+  batch_number: string
+}
+
+export interface Transfer {
+  id: number
+  transfer_number: string
+  source_warehouse: number
+  source_warehouse_name: string
+  destination_factory: number
+  destination_factory_name: string
+  notes: string
+  created_by: number | null
+  created_by_name: string
+  created_at: string
+  items: TransferItem[]
+}
+
+export interface ChallanItem {
+  id: number
+  product: number
+  product_name: string
+  ordered_quantity: number
+  dispatched_quantity: number
+  received_quantity: number | null
+  damaged_quantity: number
+  unit_price: string
+}
+
+export interface Challan {
+  id: number
+  challan_number: string
+  factory: number
+  factory_name: string
+  outlet: number
+  outlet_name: string
+  order_date: string
+  order_time: string
+  status: 'pending' | 'accepted' | 'dispatched' | 'delivered' | 'disputed'
+  vehicle_number: string
+  driver_name: string
+  dispatch_date: string | null
+  dispatch_time: string | null
+  notes: string
+  created_by: number | null
+  created_by_name: string
+  created_at: string
+  items: ChallanItem[]
+}
+
+export interface Wastage {
+  id: number
+  wastage_number: string
+  factory: number
+  factory_name: string
+  product: number
+  product_name: string
+  quantity: number
+  reason: 'production_waste' | 'damage' | 'expired' | 'lost' | 'returned'
+  date: string
+  notes: string
+  approved_by: number | null
   created_at: string
 }
 

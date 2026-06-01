@@ -30,6 +30,9 @@ INSTALLED_APPS = [
     "grn",
     "activity_log",
     "reports",
+    "factories",
+    "transfer",
+    "dispatch",
 ]
 
 MIDDLEWARE = [

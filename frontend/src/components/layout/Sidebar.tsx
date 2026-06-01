@@ -2,17 +2,23 @@ import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Package, Warehouse, Truck, ShoppingCart,
   ShoppingBag, Barcode, FileText, ArrowUpDown,
+  Factory, Store, ArrowRightLeft, ClipboardList, Trash2,
 } from 'lucide-react'
 
 const links = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/products', label: 'Products', icon: Package },
   { to: '/categories', label: 'Categories', icon: Package },
+  { to: '/factories', label: 'Factories', icon: Factory },
+  { to: '/outlets', label: 'Outlets', icon: Store },
   { to: '/warehouses', label: 'Warehouses', icon: Warehouse },
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/vendors', label: 'Vendors', icon: Truck },
   { to: '/purchases', label: 'Purchases', icon: ShoppingCart },
   { to: '/grn', label: 'GRN', icon: Package },
+  { to: '/transfers', label: 'Transfers', icon: ArrowRightLeft },
+  { to: '/challans', label: 'Challans', icon: ClipboardList },
+  { to: '/wastage', label: 'Wastage', icon: Trash2 },
   { to: '/stock-batches', label: 'Batches', icon: Package },
   { to: '/stock-movements', label: 'Movements', icon: ArrowUpDown },
   { to: '/sales', label: 'Sales', icon: ShoppingBag },

@@ -11,7 +11,7 @@ class CategoryAdmin(admin.ModelAdmin):
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ["name", "sku", "category", "unit", "price"]
-    list_filter = ["category", "unit"]
+    list_display = ["name", "sku", "product_type", "category", "unit", "price"]
+    list_filter = ["product_type", "category", "unit"]
     search_fields = ["name", "sku"]
     autocomplete_fields = ["category"]

@@ -18,10 +18,18 @@ class Category(models.Model):
 
 
 class Product(models.Model):
+    PRODUCT_TYPE_CHOICES = [
+        ("raw_material", "Raw Material"),
+        ("finished_good", "Finished Good"),
+        ("packaging", "Packaging"),
+    ]
     name = models.CharField(max_length=200)
     sku = models.CharField(max_length=100, unique=True)
     description = models.TextField(blank=True)
     unit = models.CharField(max_length=50, default="pcs")
+    product_type = models.CharField(
+        max_length=20, choices=PRODUCT_TYPE_CHOICES, default="finished_good"
+    )
     price = models.DecimalField(max_digits=12, decimal_places=2)
     min_stock_level = models.IntegerField(default=0)
     cost_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
