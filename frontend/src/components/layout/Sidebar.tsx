@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Package, Warehouse, Truck, ShoppingCart,
-  ShoppingBag, Barcode, FileText,
+  ShoppingBag, Barcode, FileText, ArrowUpDown,
 } from 'lucide-react'
 
 const links = [
@@ -12,6 +12,9 @@ const links = [
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/vendors', label: 'Vendors', icon: Truck },
   { to: '/purchases', label: 'Purchases', icon: ShoppingCart },
+  { to: '/grn', label: 'GRN', icon: Package },
+  { to: '/stock-batches', label: 'Batches', icon: Package },
+  { to: '/stock-movements', label: 'Movements', icon: ArrowUpDown },
   { to: '/sales', label: 'Sales', icon: ShoppingBag },
   { to: '/barcodes', label: 'Barcodes', icon: Barcode },
   { to: '/reports', label: 'Reports', icon: FileText },
