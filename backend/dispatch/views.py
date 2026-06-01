@@ -112,6 +112,9 @@ class ChallanViewSet(viewsets.ModelViewSet):
                 )
                 item.save()
             challan.save()
+            if challan.outlet_order:
+                challan.outlet_order.status = "delivered"
+                challan.outlet_order.save()
         log_action(request.user, "receive", challan)
         return Response(ChallanSerializer(challan).data)
 

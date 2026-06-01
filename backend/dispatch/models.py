@@ -9,6 +9,7 @@ class Challan(models.Model):
         ("dispatched", "Dispatched"),
         ("delivered", "Delivered"),
         ("disputed", "Disputed"),
+        ("cancelled", "Cancelled"),
     ]
     challan_number = models.CharField(max_length=100, unique=True)
     factory = models.ForeignKey(
@@ -27,6 +28,9 @@ class Challan(models.Model):
     notes = models.TextField(blank=True)
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+    outlet_order = models.ForeignKey(
+        "outlet_orders.OutletOrder", on_delete=models.SET_NULL, null=True, blank=True, related_name="challans"
     )
     created_at = models.DateTimeField(auto_now_add=True)
 

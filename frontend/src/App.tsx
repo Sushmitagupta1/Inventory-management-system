@@ -19,6 +19,7 @@ import Outlets from './pages/Outlets'
 import Transfers from './pages/Transfers'
 import Challans from './pages/Challans'
 import WastagePage from './pages/Wastage'
+import OutletOrders from './pages/OutletOrders'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('access_token')
@@ -55,6 +56,7 @@ export default function App() {
           <Route path="/outlets" element={<Outlets />} />
           <Route path="/transfers" element={<Transfers />} />
           <Route path="/challans" element={<Challans />} />
+          <Route path="/outlet-orders" element={<OutletOrders />} />
           <Route path="/wastage" element={<WastagePage />} />
         </Route>
       </Routes>

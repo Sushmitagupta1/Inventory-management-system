@@ -11,6 +11,7 @@ const links = [
   { to: '/categories', label: 'Categories', icon: Package },
   { to: '/factories', label: 'Factories', icon: Factory },
   { to: '/outlets', label: 'Outlets', icon: Store },
+  { to: '/outlet-orders', label: 'Outlet Orders', icon: ClipboardList },
   { to: '/warehouses', label: 'Warehouses', icon: Warehouse },
   { to: '/stock', label: 'Stock', icon: Package },
   { to: '/vendors', label: 'Vendors', icon: Truck },

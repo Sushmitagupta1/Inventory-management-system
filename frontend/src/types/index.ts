@@ -248,7 +248,7 @@ export interface Challan {
   outlet_name: string
   order_date: string
   order_time: string
-  status: 'pending' | 'accepted' | 'dispatched' | 'delivered' | 'disputed'
+  status: 'pending' | 'accepted' | 'dispatched' | 'delivered' | 'disputed' | 'cancelled'
   vehicle_number: string
   driver_name: string
   dispatch_date: string | null
@@ -273,6 +273,30 @@ export interface Wastage {
   notes: string
   approved_by: number | null
   created_at: string
+}
+
+export interface OutletOrderItem {
+  id: number
+  product: number
+  product_name: string
+  quantity: number
+  unit_price: string
+}
+
+export interface OutletOrder {
+  id: number
+  order_number: string
+  factory: number
+  factory_name: string
+  outlet: number
+  outlet_name: string
+  status: 'pending' | 'accepted' | 'delivered' | 'cancelled'
+  notes: string
+  created_by: number | null
+  created_by_name: string
+  created_at: string
+  updated_at: string
+  items: OutletOrderItem[]
 }
 
 export interface PaginatedResponse<T> {

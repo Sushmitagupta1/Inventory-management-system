@@ -17,4 +17,5 @@ urlpatterns = [
     path("api/v1/", include("factories.urls")),
     path("api/v1/", include("transfer.urls")),
     path("api/v1/", include("dispatch.urls")),
+    path("api/v1/", include("outlet_orders.urls")),
 ]
