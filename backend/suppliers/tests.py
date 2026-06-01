@@ -10,7 +10,7 @@ class SupplierAPITest(APITestCase):
         self.client.force_authenticate(user=self.user)
 
     def test_create_supplier(self):
-        data = {"name": "Acme Corp", "email": "acme@example.com"}
+        data = {"name": "Acme Corp", "email": "acme@example.com", "gst_number": "27AAACO1234A1Z5"}
         response = self.client.post("/api/v1/suppliers/", data)
         self.assertEqual(response.status_code, 201)
         self.assertEqual(Supplier.objects.count(), 1)
