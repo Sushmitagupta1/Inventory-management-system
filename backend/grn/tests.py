@@ -23,7 +23,7 @@ class GRNAPITest(APITestCase):
             "purchase_order": self.po.id,
             "warehouse": self.warehouse.id,
         }
-        response = self.client.post("/api/v1/grns/", data)
+        response = self.client.post("/api/v1/grns/", data, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertIn("grn_number", response.data)
 
@@ -31,8 +31,17 @@ class GRNAPITest(APITestCase):
         data = {
             "purchase_order": self.po.id,
             "warehouse": self.warehouse.id,
+            "items": [
+                {
+                    "po_item": self.po.items.first().id,
+                    "product": self.product.id,
+                    "quantity_received": 10,
+                    "quantity_accepted": 10,
+                    "unit_cost": "5.00",
+                }
+            ],
         }
-        self.client.post("/api/v1/grns/", data)
+        self.client.post("/api/v1/grns/", data, format="json")
         self.po.refresh_from_db()
         self.assertEqual(self.po.status, "completed")
 
@@ -41,7 +50,16 @@ class GRNAPITest(APITestCase):
         data = {
             "purchase_order": self.po.id,
             "warehouse": self.warehouse.id,
+            "items": [
+                {
+                    "po_item": self.po.items.first().id,
+                    "product": self.product.id,
+                    "quantity_received": 10,
+                    "quantity_accepted": 10,
+                    "unit_cost": "5.00",
+                }
+            ],
         }
-        self.client.post("/api/v1/grns/", data)
+        self.client.post("/api/v1/grns/", data, format="json")
         stock = Stock.objects.get(product=self.product, warehouse=self.warehouse)
         self.assertEqual(stock.quantity, 10)
