@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Search, ArrowUpDown } from 'lucide-react'
+import { ArrowUpDown } from 'lucide-react'
 import api from '../lib/api'
 import type { StockMovement } from '../types'
 
