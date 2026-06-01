@@ -23,6 +23,9 @@ class Product(models.Model):
     description = models.TextField(blank=True)
     unit = models.CharField(max_length=50, default="pcs")
     price = models.DecimalField(max_digits=12, decimal_places=2)
+    min_stock_level = models.IntegerField(default=0)
+    cost_price = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    hsn_code = models.CharField(max_length=20, blank=True)
     category = models.ForeignKey(
         Category, on_delete=models.SET_NULL, null=True, blank=True, related_name="products"
     )

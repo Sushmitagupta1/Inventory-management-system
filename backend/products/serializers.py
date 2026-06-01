@@ -15,6 +15,7 @@ class ProductSerializer(serializers.ModelSerializer):
         model = Product
         fields = [
             "id", "name", "sku", "description", "unit", "price",
+            "min_stock_level", "cost_price", "hsn_code",
             "category", "category_name", "created_at", "updated_at",
         ]
         extra_kwargs = {
