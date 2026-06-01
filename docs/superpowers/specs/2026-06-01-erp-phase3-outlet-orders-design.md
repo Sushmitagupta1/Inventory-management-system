@@ -38,12 +38,17 @@ The OutletOrder auto-creates a Challan when accepted, reusing the dispatch/deliv
 
 Add to existing `Challan` model:
 - `outlet_order = ForeignKey(OutletOrder, null=True, blank=True, related_name="challans")`
+- Add `"cancelled"` to `STATUS_CHOICES` (`("cancelled", "Cancelled")`)
 
 ## Workflow
 
 1. **Create** — Outlet staff creates order: selects outlet + factory, adds items (product, qty, price). Status: `pending`
 2. **Accept** — Factory staff clicks "Accept". System: sets status → `accepted` and auto-creates a linked Challan with same items (Challan status: `pending`). Accept is idempotent — if a Challan already exists for this order, it is returned without creating a duplicate
-3. **Cancel** — Only for pending orders. Independent of Challan (does not cascade)
+3. **Cancel** — Record is kept (not deleted), but cancelled everywhere:
+   - OutletOrder status → `cancelled`
+   - If a linked Challan exists and is not yet dispatched, cancel it too (Challan.status → `cancelled`)
+   - Prevents the factory from wasting product/time on a cancelled order
+   - Cannot cancel if Challan is already dispatched (must complete delivery first)
 4. **Dispatch/Receive** — Uses existing Challan `mark_dispatched` and `receive` actions
 5. **Completion** — When the linked Challan is delivered (via `receive` action), the OutletOrder status auto-updates to `delivered`
 
@@ -74,12 +79,15 @@ New page: `/outlet-orders` (OutletOrders.tsx)
 
 ```
 OutletOrder (pending)
-    ↓ Accept (button click)
-OutletOrder (accepted) → Challan auto-created (linked via outlet_order FK)
-    ↓ Challan.mark_dispatched
-Challan (dispatched) → stock deducted from factory warehouse
-    ↓ Challan.receive
-Challan (delivered) → OutletOrder auto-updates to (delivered)
+    ├── Accept → OutletOrder (accepted) → Challan auto-created
+    │       ↓ Challan.mark_dispatched
+    │   Challan (dispatched) → stock deducted
+    │       ↓ Challan.receive
+    │   Challan (delivered) → OutletOrder auto-updates to (delivered)
+    │
+    └── Cancel → OutletOrder (cancelled)
+            ↓ (if Challan exists and not dispatched)
+        Challan (cancelled) — stops factory from preparing
 ```
 
 ## Key Constraints
@@ -87,7 +95,8 @@ Challan (delivered) → OutletOrder auto-updates to (delivered)
 - Only `pending` orders can be accepted or cancelled
 - Accept action is idempotent — checks if a linked Challan already exists before creating one
 - OutletOrder deletion only allowed in `pending` status
-- Cancel does not cascade to Challan (the Challan, if already created, continues independently)
+- Cancel cascades to Challan if not yet dispatched (cancels both OutletOrder and Challan)
+- Cannot cancel if Challan is already dispatched/delivered
 - All prices in the outlet order are record-only (no accounting impact in this phase)
 
 ## Files to Create/Modify
