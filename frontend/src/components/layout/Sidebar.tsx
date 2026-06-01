@@ -10,7 +10,7 @@ const links = [
   { to: '/categories', label: 'Categories', icon: Package },
   { to: '/warehouses', label: 'Warehouses', icon: Warehouse },
   { to: '/stock', label: 'Stock', icon: Package },
-  { to: '/suppliers', label: 'Suppliers', icon: Truck },
+  { to: '/vendors', label: 'Vendors', icon: Truck },
   { to: '/purchases', label: 'Purchases', icon: ShoppingCart },
   { to: '/sales', label: 'Sales', icon: ShoppingBag },
   { to: '/barcodes', label: 'Barcodes', icon: Barcode },

@@ -6,8 +6,11 @@ import Products from './pages/Products'
 import Categories from './pages/Categories'
 import Warehouses from './pages/Warehouses'
 import Stock from './pages/Stock'
-import Suppliers from './pages/Suppliers'
+import Vendors from './pages/Vendors'
 import Purchases from './pages/Purchases'
+import GRNList from './pages/GRNList'
+import StockBatches from './pages/StockBatches'
+import StockMovements from './pages/StockMovements'
 import Sales from './pages/Sales'
 import Barcodes from './pages/Barcodes'
 import Reports from './pages/Reports'
@@ -35,8 +38,11 @@ export default function App() {
           <Route path="/categories" element={<Categories />} />
           <Route path="/warehouses" element={<Warehouses />} />
           <Route path="/stock" element={<Stock />} />
-          <Route path="/suppliers" element={<Suppliers />} />
+          <Route path="/vendors" element={<Vendors />} />
           <Route path="/purchases" element={<Purchases />} />
+          <Route path="/grn" element={<GRNList />} />
+          <Route path="/stock-batches" element={<StockBatches />} />
+          <Route path="/stock-movements" element={<StockMovements />} />
           <Route path="/sales" element={<Sales />} />
           <Route path="/barcodes" element={<Barcodes />} />
           <Route path="/reports" element={<Reports />} />
