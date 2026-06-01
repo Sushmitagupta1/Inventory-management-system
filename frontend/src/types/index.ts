@@ -54,7 +54,7 @@ export interface PurchaseOrder {
   supplier: number
   supplier_name: string
   order_date: string
-  status: 'draft' | 'submitted' | 'received' | 'cancelled'
+  status: 'draft' | 'pending_approval' | 'approved' | 'ordered' | 'partially_received' | 'completed' | 'cancelled'
   total: string
   notes: string
   created_by: number | null
@@ -99,6 +99,84 @@ export interface Barcode {
   code: string
   format: 'code128' | 'qr'
   image: string
+  created_at: string
+}
+
+export interface Vendor extends Supplier {
+  gst_number: string
+  rating: number
+  is_active: boolean
+  updated_at: string
+}
+
+export interface GRN {
+  id: number
+  grn_number: string
+  purchase_order: number
+  po_number: string
+  warehouse: number
+  warehouse_name: string
+  received_date: string
+  notes: string
+  created_by: number
+  created_by_name: string
+  created_at: string
+  items: GRNItem[]
+}
+
+export interface GRNItem {
+  id: number
+  grn: number
+  po_item: number
+  product: number
+  product_name: string
+  quantity_received: number
+  quantity_accepted: number
+  quantity_rejected: number
+  batch_number: string
+  expiry_date: string | null
+  unit_cost: string
+}
+
+export interface StockBatch {
+  id: number
+  product: number
+  product_name: string
+  product_sku: string
+  warehouse: number
+  warehouse_name: string
+  batch_number: string
+  expiry_date: string | null
+  quantity: number
+  cost_price: string
+  status: 'available' | 'reserved' | 'damaged' | 'expired'
+  received_date: string
+}
+
+export interface StockMovement {
+  id: number
+  product: number
+  product_name: string
+  warehouse: number
+  warehouse_name: string
+  batch: number | null
+  movement_type: string
+  quantity_change: number
+  reference_type: string
+  reference_id: number | null
+  notes: string
+  created_by: number
+  created_at: string
+}
+
+export interface ActivityLog {
+  id: number
+  user: number
+  action_type: string
+  model_name: string
+  object_id: number
+  object_repr: string
+  details: Record<string, unknown>
   created_at: string
 }
 
