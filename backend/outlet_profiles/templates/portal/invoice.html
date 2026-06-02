@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Invoice {{ order.order_number }}</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Inter', Arial, sans-serif; color: #1e293b; padding: 40px; max-width: 800px; margin: 0 auto; }
+  .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+  .header h1 { font-size: 24px; color: #1e40af; }
+  .header .inv-number { font-size: 14px; color: #64748b; margin-top: 4px; }
+  .outlet-info { margin-bottom: 32px; }
+  .outlet-info h2 { font-size: 16px; color: #334155; margin-bottom: 4px; }
+  .outlet-info p { font-size: 14px; color: #64748b; line-height: 1.6; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
+  th { background: #f1f5f9; text-align: left; padding: 10px 12px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; color: #475569; }
+  td { padding: 10px 12px; font-size: 14px; border-bottom: 1px solid #e2e8f0; }
+  td:last-child, th:last-child { text-align: right; }
+  td:nth-child(3), th:nth-child(3) { text-align: center; }
+  .total-row td { font-weight: 700; font-size: 16px; border-bottom: none; padding-top: 16px; }
+  .status { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #dcfce7; color: #166534; margin-top: 8px; }
+  .footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; text-align: center; }
+  .actions { margin: 24px 0; text-align: center; }
+  .actions button { padding: 10px 24px; background: #1e40af; color: white; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; }
+  @media print { .actions { display: none; } body { padding: 20px; } }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>INVOICE</h1>
+      <p class="inv-number">{{ order.order_number }}</p>
+    </div>
+    <div style="text-align:right">
+      <p style="font-size:14px;color:#64748b">Date: {{ order.created_at|date:"d M Y" }}</p>
+      <span class="status">Delivered</span>
+    </div>
+  </div>
+  <div class="outlet-info">
+    <h2>{{ outlet.name }}</h2>
+    <p>{{ outlet.address }}<br>{{ outlet.contact }}</p>
+  </div>
+  <table>
+    <thead>
+      <tr><th>#</th><th>Product</th><th>Qty</th><th>Unit Price</th><th>Total</th></tr>
+    </thead>
+    <tbody>
+      {% for item in items %}
+      <tr>
+        <td>{{ item.sno }}</td>
+        <td>{{ item.product }}</td>
+        <td>{{ item.quantity }}</td>
+        <td>₹{{ item.unit_price }}</td>
+        <td>₹{{ item.total }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <table>
+    <tr class="total-row">
+      <td colspan="4" style="text-align:right">Grand Total</td>
+      <td>₹{{ total }}</td>
+    </tr>
+  </table>
+  <div class="actions">
+    <button onclick="window.print()">Download PDF</button>
+  </div>
+  <div class="footer">Thank you for your business!</div>
+</body>
+</html>

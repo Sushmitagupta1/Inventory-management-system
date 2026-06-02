@@ -20,11 +20,27 @@ import Transfers from './pages/Transfers'
 import Challans from './pages/Challans'
 import WastagePage from './pages/Wastage'
 import OutletOrders from './pages/OutletOrders'
+import OutletDashboard from './pages/OutletDashboard'
+
+function decodeToken(token: string) {
+  try {
+    return JSON.parse(atob(token.split('.')[1]))
+  } catch {
+    return null
+  }
+}
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const token = localStorage.getItem('access_token')
   if (!token) return <Navigate to="/login" replace />
   return <>{children}</>
+}
+
+function DashboardRouter() {
+  const token = localStorage.getItem('access_token')
+  const claims = token ? decodeToken(token) : null
+  if (claims?.is_outlet) return <OutletDashboard />
+  return <Dashboard />
 }
 
 export default function App() {
@@ -39,7 +55,7 @@ export default function App() {
             </ProtectedRoute>
           }
         >
-          <Route path="/" element={<Dashboard />} />
+          <Route path="/" element={<DashboardRouter />} />
           <Route path="/products" element={<Products />} />
           <Route path="/categories" element={<Categories />} />
           <Route path="/warehouses" element={<Warehouses />} />

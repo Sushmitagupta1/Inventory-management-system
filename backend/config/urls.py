@@ -1,10 +1,11 @@
 from django.contrib import admin
 from django.urls import path, include
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
+from .views import CustomTokenObtainPairView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/", CustomTokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/v1/", include("products.urls")),
     path("api/v1/", include("inventory.urls")),
@@ -18,4 +19,5 @@ urlpatterns = [
     path("api/v1/", include("transfer.urls")),
     path("api/v1/", include("dispatch.urls")),
     path("api/v1/", include("outlet_orders.urls")),
+    path("api/v1/", include("outlet_profiles.urls")),
 ]

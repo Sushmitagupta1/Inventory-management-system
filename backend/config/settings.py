@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "transfer",
     "dispatch",
     "outlet_orders",
+    "outlet_profiles",
 ]
 
 MIDDLEWARE = [
