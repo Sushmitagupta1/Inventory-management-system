@@ -2,24 +2,12 @@ from django.conf import settings
 from django.db import models
 
 
-class Warehouse(models.Model):
-    name = models.CharField(max_length=200)
-    location = models.CharField(max_length=300, blank=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ["name"]
-
-    def __str__(self):
-        return self.name
-
-
 class Stock(models.Model):
     product = models.ForeignKey(
         "products.Product", on_delete=models.CASCADE, related_name="stock_items"
     )
-    warehouse = models.ForeignKey(
-        Warehouse, on_delete=models.CASCADE, related_name="stock_items"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="stock_items"
     )
     quantity = models.IntegerField(default=0)
     reorder_level = models.IntegerField(default=0)
@@ -27,11 +15,11 @@ class Stock(models.Model):
 
     class Meta:
         verbose_name_plural = "stock"
-        unique_together = ["product", "warehouse"]
+        unique_together = ["product", "source"]
         ordering = ["product__name"]
 
     def __str__(self):
-        return f"{self.product} @ {self.warehouse.name}: {self.quantity}"
+        return f"{self.product} @ {self.source.name}: {self.quantity}"
 
 
 class StockBatch(models.Model):
@@ -44,8 +32,8 @@ class StockBatch(models.Model):
     product = models.ForeignKey(
         "products.Product", on_delete=models.CASCADE, related_name="stock_batches"
     )
-    warehouse = models.ForeignKey(
-        Warehouse, on_delete=models.CASCADE, related_name="stock_batches"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="stock_batches"
     )
     batch_number = models.CharField(max_length=100, blank=True)
     expiry_date = models.DateField(null=True, blank=True)
@@ -56,26 +44,24 @@ class StockBatch(models.Model):
 
     class Meta:
         ordering = ["-received_date"]
-        unique_together = ["product", "warehouse", "batch_number"]
+        unique_together = ["product", "source", "batch_number"]
 
     def __str__(self):
-        return f"{self.product.name} batch {self.batch_number} @ {self.warehouse.name}"
+        return f"{self.product.name} batch {self.batch_number} @ {self.source.name}"
 
 
 class StockMovement(models.Model):
     MOVEMENT_TYPES = [
-        ("grn_receive", "GRN Receive"),
         ("adjustment", "Adjustment"),
-        ("transfer", "Transfer"),
-        ("sale", "Sale"),
+        ("dispatch", "Dispatch"),
         ("wastage", "Wastage"),
         ("return", "Return"),
     ]
     product = models.ForeignKey(
         "products.Product", on_delete=models.CASCADE, related_name="stock_movements"
     )
-    warehouse = models.ForeignKey(
-        Warehouse, on_delete=models.CASCADE, related_name="stock_movements"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="stock_movements"
     )
     batch = models.ForeignKey(
         StockBatch, on_delete=models.SET_NULL, null=True, blank=True, related_name="movements"

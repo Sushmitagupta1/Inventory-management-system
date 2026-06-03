@@ -1,13 +1,15 @@
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, CheckCircle, XCircle, Search } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
+
 import api from '../lib/api'
-import type { OutletOrder, Factory, Outlet, Product } from '../types'
+import type { OutletOrder, Source, Outlet, Product } from '../types'
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'badge-yellow',
   accepted: 'badge-blue',
+  processing: 'badge-indigo',
+  out_for_delivery: 'badge-orange',
   delivered: 'badge-green',
   cancelled: 'badge-red',
 }
@@ -15,6 +17,8 @@ const STATUS_COLORS: Record<string, string> = {
 const STATUS_LABELS: Record<string, string> = {
   pending: 'Pending',
   accepted: 'Accepted',
+  processing: 'Processing',
+  out_for_delivery: 'Out for Delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
 }
@@ -23,9 +27,8 @@ export default function OutletOrders() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ factory: '', outlet: '', notes: '', items: [{ product: '', quantity: 0, unit_price: '' }] })
+  const [form, setForm] = useState({ source: '', outlet: '', notes: '', items: [{ product: '', quantity: 0 }] })
   const queryClient = useQueryClient()
-  const navigate = useNavigate()
 
   const { data } = useQuery({
     queryKey: ['outlet-orders', page, search],
@@ -37,11 +40,11 @@ export default function OutletOrders() {
     },
   })
 
-  const { data: factories } = useQuery({
-    queryKey: ['factories-list'],
+  const { data: sources } = useQuery({
+    queryKey: ['sources-list'],
     queryFn: async () => {
-      const { data } = await api.get('/factories/?page_size=100')
-      return data as { results: Factory[] }
+      const { data } = await api.get('/sources/?page_size=100')
+      return data as { results: Source[] }
     },
   })
 
@@ -63,21 +66,22 @@ export default function OutletOrders() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
+      const productMap = Object.fromEntries((products?.results || []).map(p => [p.id, p]))
       await api.post('/outlet-orders/', {
-        factory: Number(form.factory),
+        source: Number(form.source),
         outlet: Number(form.outlet),
         notes: form.notes,
         items: form.items.map(i => ({
           product: Number(i.product),
           quantity: Number(i.quantity),
-          unit_price: String(i.unit_price),
+          unit_price: String(productMap[Number(i.product)]?.price || 0),
         })),
       })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['outlet-orders'] })
       setShowForm(false)
-      setForm({ factory: '', outlet: '', notes: '', items: [{ product: '', quantity: 0, unit_price: '' }] })
+      setForm({ source: '', outlet: '', notes: '', items: [{ product: '', quantity: 0 }] })
     },
   })
 
@@ -88,7 +92,7 @@ export default function OutletOrders() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['outlet-orders'] }),
   })
 
-  const addItem = () => setForm({ ...form, items: [...form.items, { product: '', quantity: 0, unit_price: '' }] })
+  const addItem = () => setForm({ ...form, items: [...form.items, { product: '', quantity: 0 }] })
   const updateItem = (i: number, key: string, val: string | number) => {
     const items = [...form.items]
     items[i] = { ...items[i], [key]: val }
@@ -104,7 +108,7 @@ export default function OutletOrders() {
       <div className="flex items-center justify-between mb-6">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Outlet Orders</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Outlets place orders to factories</p>
+          <p className="text-sm text-slate-500 mt-0.5">Outlets place orders to sources</p>
         </div>
         <button onClick={() => setShowForm(true)} className="btn-primary">
           <Plus className="h-4 w-4" /> New Order
@@ -131,10 +135,10 @@ export default function OutletOrders() {
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="label">Factory</label>
-                  <select value={form.factory} onChange={(e) => setForm({ ...form, factory: e.target.value })} className="input">
-                    <option value="">Select factory...</option>
-                    {factories?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                  <label className="label">Source</label>
+                  <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="input">
+                    <option value="">Select source...</option>
+                    {sources?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                   </select>
                 </div>
                 <div>
@@ -161,7 +165,6 @@ export default function OutletOrders() {
                       {products?.results.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
                     </select>
                     <input type="number" placeholder="Qty" value={item.quantity || ''} onChange={(e) => updateItem(idx, 'quantity', Number(e.target.value))} className="input w-20" min={1} />
-                    <input type="number" step="0.01" placeholder="Price" value={item.unit_price || ''} onChange={(e) => updateItem(idx, 'unit_price', e.target.value)} className="input w-24" min={0} />
                     <button onClick={() => removeItem(idx)} className="btn-ghost p-1.5 text-red-500">✕</button>
                   </div>
                 ))}
@@ -182,7 +185,7 @@ export default function OutletOrders() {
               <tr>
                 <th className="table-header px-4 py-3">Order #</th>
                 <th className="table-header px-4 py-3">Outlet</th>
-                <th className="table-header px-4 py-3">Factory</th>
+                <th className="table-header px-4 py-3">Source</th>
                 <th className="table-header px-4 py-3">Date</th>
                 <th className="table-header px-4 py-3">Items</th>
                 <th className="table-header px-4 py-3">Status</th>
@@ -194,7 +197,7 @@ export default function OutletOrders() {
                 <tr key={o.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">{o.order_number}</td>
                   <td className="px-4 py-3 text-slate-600">{o.outlet_name}</td>
-                  <td className="px-4 py-3 text-slate-600">{o.factory_name}</td>
+                  <td className="px-4 py-3 text-slate-600">{o.source_name}</td>
                   <td className="px-4 py-3 text-slate-600">{new Date(o.created_at).toLocaleDateString()}</td>
                   <td className="px-4 py-3 text-slate-600">{o.items?.length || 0} items</td>
                   <td className="px-4 py-3"><span className={STATUS_COLORS[o.status] || 'badge-slate'}>{STATUS_LABELS[o.status]}</span></td>
@@ -210,8 +213,18 @@ export default function OutletOrders() {
                       </div>
                     )}
                     {o.status === 'accepted' && (
-                      <button onClick={() => navigate('/challans')} className="btn-ghost p-1.5 text-xs text-blue-600">
-                        View Challan
+                      <button onClick={() => workflowMutation.mutate({ id: o.id, action: 'process' })} className="btn-ghost p-1.5 text-xs text-indigo-600">
+                        Prepare
+                      </button>
+                    )}
+                    {o.status === 'processing' && (
+                      <button onClick={() => workflowMutation.mutate({ id: o.id, action: 'out_for_delivery' })} className="btn-ghost p-1.5 text-xs text-orange-600">
+                        Out for Delivery
+                      </button>
+                    )}
+                    {o.status === 'out_for_delivery' && (
+                      <button onClick={() => workflowMutation.mutate({ id: o.id, action: 'mark_delivered' })} className="btn-ghost p-1.5 text-xs text-green-600">
+                        Delivered
                       </button>
                     )}
                   </td>

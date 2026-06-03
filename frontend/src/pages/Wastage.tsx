@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, Search } from 'lucide-react'
 import api from '../lib/api'
-import type { Wastage, Factory, Product } from '../types'
+import type { Wastage, Source, Product } from '../types'
 
 const REASON_LABELS: Record<string, string> = {
   production_waste: 'Production Waste',
@@ -16,7 +16,7 @@ export default function WastagePage() {
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState('')
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ factory: '', product: '', quantity: 0, reason: 'damage', notes: '' })
+  const [form, setForm] = useState({ source: '', product: '', quantity: 0, reason: 'damage', notes: '' })
   const queryClient = useQueryClient()
 
   const { data, isLoading } = useQuery({
@@ -29,11 +29,11 @@ export default function WastagePage() {
     },
   })
 
-  const { data: factories } = useQuery({
-    queryKey: ['factories-list'],
+  const { data: sources } = useQuery({
+    queryKey: ['sources-list'],
     queryFn: async () => {
-      const { data } = await api.get('/factories/?page_size=100')
-      return data as { results: Factory[] }
+      const { data } = await api.get('/sources/?page_size=100')
+      return data as { results: Source[] }
     },
   })
 
@@ -48,7 +48,7 @@ export default function WastagePage() {
   const mutation = useMutation({
     mutationFn: async (payload: typeof form) => {
       await api.post('/wastage/', {
-        factory: Number(payload.factory),
+        source: Number(payload.source),
         product: Number(payload.product),
         quantity: Number(payload.quantity),
         reason: payload.reason,
@@ -58,7 +58,7 @@ export default function WastagePage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wastage'] })
       setShowForm(false)
-      setForm({ factory: '', product: '', quantity: 0, reason: 'damage', notes: '' })
+      setForm({ source: '', product: '', quantity: 0, reason: 'damage', notes: '' })
     },
   })
 
@@ -93,10 +93,10 @@ export default function WastagePage() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="label">Factory</label>
-                <select value={form.factory} onChange={(e) => setForm({ ...form, factory: e.target.value })} className="input">
-                  <option value="">Select factory...</option>
-                  {factories?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                <label className="label">Source</label>
+                <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="input">
+                  <option value="">Select source...</option>
+                  {sources?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </div>
               <div>
@@ -137,7 +137,7 @@ export default function WastagePage() {
             <thead className="bg-slate-50">
               <tr>
                 <th className="table-header px-4 py-3">Wastage #</th>
-                <th className="table-header px-4 py-3">Factory</th>
+                <th className="table-header px-4 py-3">Source</th>
                 <th className="table-header px-4 py-3">Product</th>
                 <th className="table-header px-4 py-3">Qty</th>
                 <th className="table-header px-4 py-3">Reason</th>
@@ -150,7 +150,7 @@ export default function WastagePage() {
               ) : data?.results.map((w) => (
                 <tr key={w.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">{w.wastage_number}</td>
-                  <td className="px-4 py-3 text-slate-600">{w.factory_name}</td>
+                  <td className="px-4 py-3 text-slate-600">{w.source_name}</td>
                   <td className="px-4 py-3 text-slate-600">{w.product_name}</td>
                   <td className="px-4 py-3 font-medium text-red-600">-{w.quantity}</td>
                   <td className="px-4 py-3"><span className="badge">{REASON_LABELS[w.reason] || w.reason}</span></td>

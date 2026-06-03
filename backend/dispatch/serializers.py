@@ -15,13 +15,13 @@ class ChallanItemSerializer(serializers.ModelSerializer):
 
 class ChallanSerializer(serializers.ModelSerializer):
     items = ChallanItemSerializer(many=True, required=False)
-    factory_name = serializers.CharField(source="factory.name", read_only=True)
+    source_name = serializers.CharField(source="source.name", read_only=True)
     outlet_name = serializers.CharField(source="outlet.name", read_only=True)
     created_by_name = serializers.CharField(source="created_by.username", read_only=True)
 
     class Meta:
         model = Challan
-        fields = ["id", "challan_number", "factory", "factory_name",
+        fields = ["id", "challan_number", "source", "source_name",
                    "outlet", "outlet_name", "order_date", "order_time",
                    "status", "vehicle_number", "driver_name",
                    "dispatch_date", "dispatch_time", "notes",
@@ -38,11 +38,11 @@ class ChallanSerializer(serializers.ModelSerializer):
 
 class WastageSerializer(serializers.ModelSerializer):
     product_name = serializers.CharField(source="product.name", read_only=True)
-    factory_name = serializers.CharField(source="factory.name", read_only=True)
+    source_name = serializers.CharField(source="source.name", read_only=True)
 
     class Meta:
         model = Wastage
-        fields = ["id", "wastage_number", "factory", "factory_name",
+        fields = ["id", "wastage_number", "source", "source_name",
                    "product", "product_name", "quantity", "reason",
                    "date", "notes", "approved_by", "created_at"]
         read_only_fields = ["wastage_number", "created_at"]

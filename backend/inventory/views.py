@@ -3,22 +3,15 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db.models import F
-from .models import Warehouse, Stock, StockBatch, StockMovement
-from .serializers import WarehouseSerializer, StockSerializer, StockAdjustSerializer, StockBatchSerializer, StockMovementSerializer
-
-
-class WarehouseViewSet(viewsets.ModelViewSet):
-    queryset = Warehouse.objects.all()
-    serializer_class = WarehouseSerializer
-    permission_classes = [IsAuthenticated]
-    search_fields = ["name"]
+from .models import Stock, StockBatch, StockMovement
+from .serializers import StockSerializer, StockAdjustSerializer, StockBatchSerializer, StockMovementSerializer
 
 
 class StockViewSet(viewsets.ModelViewSet):
-    queryset = Stock.objects.select_related("product", "warehouse").all()
+    queryset = Stock.objects.select_related("product", "source").all()
     serializer_class = StockSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ["warehouse", "product"]
+    filterset_fields = ["source", "product"]
 
     @action(detail=False, methods=["get"])
     def alerts(self, request):
@@ -43,15 +36,15 @@ class StockViewSet(viewsets.ModelViewSet):
 
 
 class StockBatchViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = StockBatch.objects.select_related("product", "warehouse").all()
+    queryset = StockBatch.objects.select_related("product", "source").all()
     serializer_class = StockBatchSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ["product", "warehouse", "status"]
+    filterset_fields = ["product", "source", "status"]
     search_fields = ["batch_number", "product__name"]
 
 
 class StockMovementViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = StockMovement.objects.select_related("product", "warehouse", "batch").all()
+    queryset = StockMovement.objects.select_related("product", "source", "batch").all()
     serializer_class = StockMovementSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ["product", "warehouse", "movement_type"]
+    filterset_fields = ["product", "source", "movement_type"]

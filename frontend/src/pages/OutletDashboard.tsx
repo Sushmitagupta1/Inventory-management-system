@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Plus, XCircle, FileText, LogOut } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import api from '../lib/api'
-import type { OutletOrder, Factory, Product } from '../types'
+import type { OutletOrder, Source, Product } from '../types'
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'badge-yellow',
@@ -19,22 +19,11 @@ const STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
 }
 
-function decodeToken(token: string) {
-  try {
-    return JSON.parse(atob(token.split('.')[1]))
-  } catch {
-    return null
-  }
-}
-
 export default function OutletDashboard() {
-  const token = localStorage.getItem('access_token')
-  const claims = token ? decodeToken(token) : null
-  const outletName = claims?.outlet_name || ''
   const [page, setPage] = useState(1)
   const [showForm, setShowForm] = useState(false)
   const [invoiceHtml, setInvoiceHtml] = useState<string | null>(null)
-  const [form, setForm] = useState({ factory: '', notes: '', items: [{ product: '', quantity: 0, unit_price: '' }] })
+  const [form, setForm] = useState({ source: '', notes: '', items: [{ product: '', quantity: 0 }] })
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
@@ -54,11 +43,11 @@ export default function OutletDashboard() {
     },
   })
 
-  const { data: factories } = useQuery({
-    queryKey: ['factories-list'],
+  const { data: sources } = useQuery({
+    queryKey: ['sources-list'],
     queryFn: async () => {
-      const { data } = await api.get('/factories/?page_size=100')
-      return data as { results: Factory[] }
+      const { data } = await api.get('/sources/?page_size=100')
+      return data as { results: Source[] }
     },
   })
 
@@ -72,20 +61,21 @@ export default function OutletDashboard() {
 
   const createMutation = useMutation({
     mutationFn: async () => {
+      const productMap = Object.fromEntries((products?.results || []).map(p => [p.id, p]))
       await api.post('/portal/orders/', {
-        factory: Number(form.factory),
+        source: Number(form.source),
         notes: form.notes,
         items: form.items.map(i => ({
           product: Number(i.product),
           quantity: Number(i.quantity),
-          unit_price: String(i.unit_price),
+          unit_price: String(productMap[Number(i.product)]?.price || 0),
         })),
       })
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['portal-orders'] })
       setShowForm(false)
-      setForm({ factory: '', notes: '', items: [{ product: '', quantity: 0, unit_price: '' }] })
+      setForm({ source: '', notes: '', items: [{ product: '', quantity: 0 }] })
     },
   })
 
@@ -101,7 +91,7 @@ export default function OutletDashboard() {
     setInvoiceHtml(data as string)
   }
 
-  const addItem = () => setForm({ ...form, items: [...form.items, { product: '', quantity: 0, unit_price: '' }] })
+  const addItem = () => setForm({ ...form, items: [...form.items, { product: '', quantity: 0 }] })
   const updateItem = (i: number, key: string, val: string | number) => {
     const items = [...form.items]
     items[i] = { ...items[i], [key]: val }
@@ -113,8 +103,8 @@ export default function OutletDashboard() {
   }
 
   const handleLogout = () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('refresh_token')
+    sessionStorage.removeItem('access_token')
+    sessionStorage.removeItem('refresh_token')
     navigate('/login')
   }
 
@@ -122,7 +112,7 @@ export default function OutletDashboard() {
     <div className="max-w-5xl mx-auto p-6 animate-fade-in">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">{outletName}</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{profile?.outlet_name || 'Dashboard'}</h1>
           {profile && (
             <p className="text-sm text-slate-500 mt-0.5">
               {profile.outlet_address} &middot; {profile.outlet_contact}
@@ -147,10 +137,10 @@ export default function OutletDashboard() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="label">Factory</label>
-                <select value={form.factory} onChange={(e) => setForm({ ...form, factory: e.target.value })} className="input">
-                  <option value="">Select factory...</option>
-                  {factories?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                <label className="label">Source</label>
+                <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="input">
+                  <option value="">Select source...</option>
+                  {sources?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </div>
               <div>
@@ -169,7 +159,6 @@ export default function OutletDashboard() {
                       {products?.results.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.sku})</option>)}
                     </select>
                     <input type="number" placeholder="Qty" value={item.quantity || ''} onChange={(e) => updateItem(idx, 'quantity', Number(e.target.value))} className="input w-20" min={1} />
-                    <input type="number" step="0.01" placeholder="Price" value={item.unit_price || ''} onChange={(e) => updateItem(idx, 'unit_price', e.target.value)} className="input w-24" min={0} />
                     <button onClick={() => removeItem(idx)} className="btn-ghost p-1.5 text-red-500">✕</button>
                   </div>
                 ))}

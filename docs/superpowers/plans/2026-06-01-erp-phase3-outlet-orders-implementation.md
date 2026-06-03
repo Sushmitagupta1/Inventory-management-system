@@ -58,7 +58,7 @@ STATUS_CHOICES = [
 Add after the `created_by` field:
 ```python
 outlet_order = models.ForeignKey(
-    "outlet_orders.OuterOrder", on_delete=models.SET_NULL, null=True, blank=True, related_name="challans"
+    "outlet_orders.OutletOrder", on_delete=models.SET_NULL, null=True, blank=True, related_name="challans"
 )
 ```
 

@@ -7,6 +7,8 @@
   * { margin: 0; padding: 0; box-sizing: border-box; }
   body { font-family: 'Inter', Arial, sans-serif; color: #1e293b; padding: 40px; max-width: 800px; margin: 0 auto; }
   .header { display: flex; justify-content: space-between; align-items: start; margin-bottom: 40px; padding-bottom: 20px; border-bottom: 2px solid #e2e8f0; }
+  .header .brand { display: flex; align-items: center; gap: 12px; }
+  .header .brand img { max-height: 60px; max-width: 120px; object-fit: contain; }
   .header h1 { font-size: 24px; color: #1e40af; }
   .header .inv-number { font-size: 14px; color: #64748b; margin-top: 4px; }
   .outlet-info { margin-bottom: 32px; }
@@ -27,12 +29,18 @@
 </head>
 <body>
   <div class="header">
-    <div>
-      <h1>INVOICE</h1>
-      <p class="inv-number">{{ order.order_number }}</p>
+    <div class="brand">
+      {% if outlet.logo %}<img src="{{ outlet.logo }}" alt="{{ outlet.name }}">{% endif %}
+      <div>
+        <h1>INVOICE</h1>
+        <p class="inv-number">{{ order.order_number }}</p>
+      </div>
     </div>
     <div style="text-align:right">
       <p style="font-size:14px;color:#64748b">Date: {{ order.created_at|date:"d M Y" }}</p>
+      <p style="font-size:14px;color:#64748b">Time: {{ order.created_at|date:"h:i A" }}</p>
+      <p style="font-size:14px;color:#64748b">Source: {{ order.source.name }}</p>
+      {% with challan=order.challans.all|first %}{% if challan %}<p style="font-size:14px;color:#64748b">Challan: {{ challan.challan_number }}</p>{% endif %}{% endwith %}
       <span class="status">Delivered</span>
     </div>
   </div>

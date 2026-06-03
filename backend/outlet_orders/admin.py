@@ -9,6 +9,6 @@ class OutletOrderItemInline(admin.TabularInline):
 
 @admin.register(OutletOrder)
 class OutletOrderAdmin(admin.ModelAdmin):
-    list_display = ["order_number", "outlet", "factory", "status", "created_at"]
-    list_filter = ["status", "factory"]
+    list_display = ["order_number", "outlet", "source", "status", "created_at"]
+    list_filter = ["status", "source"]
     inlines = [OutletOrderItemInline]

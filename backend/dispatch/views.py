@@ -1,12 +1,15 @@
+from decimal import Decimal
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from django.db import transaction
+from django.template.loader import render_to_string
+from django.http import HttpResponse
 from django.utils import timezone
 from .models import Challan, ChallanItem, Wastage
 from .serializers import ChallanSerializer, ChallanItemSerializer, WastageSerializer
-from inventory.models import Warehouse, Stock, StockMovement
+from inventory.models import Stock, StockMovement
 from activity_log.utils import log_action
 
 CHALLAN_TRANSITIONS = {
@@ -20,12 +23,12 @@ CHALLAN_TRANSITIONS = {
 
 class ChallanViewSet(viewsets.ModelViewSet):
     queryset = Challan.objects.prefetch_related(
-        "items__product", "factory", "outlet"
+        "items__product", "source", "outlet"
     ).all()
     serializer_class = ChallanSerializer
     permission_classes = [IsAuthenticated]
-    search_fields = ["challan_number", "outlet__name", "factory__name"]
-    filterset_fields = ["status", "factory"]
+    search_fields = ["challan_number", "outlet__name", "source__name"]
+    filterset_fields = ["status", "source"]
 
     def perform_create(self, serializer):
         challan = serializer.save(created_by=self.request.user)
@@ -58,7 +61,6 @@ class ChallanViewSet(viewsets.ModelViewSet):
             )
         vehicle = request.data.get("vehicle_number", "")
         driver = request.data.get("driver_name", "")
-        factory_wh_name = f"{challan.factory.name} - Main"
 
         with transaction.atomic():
             challan.vehicle_number = vehicle
@@ -72,20 +74,19 @@ class ChallanViewSet(viewsets.ModelViewSet):
                 item.save()
 
                 try:
-                    fw = Warehouse.objects.get(name=factory_wh_name)
-                    s = Stock.objects.get(product=item.product, warehouse=fw)
+                    s = Stock.objects.get(product=item.product, source=challan.source)
                     s.quantity -= item.dispatched_quantity
                     s.save()
                     StockMovement.objects.create(
                         product=item.product,
-                        warehouse=fw,
-                        movement_type="transfer",
+                        source=challan.source,
+                        movement_type="dispatch",
                         quantity_change=-item.dispatched_quantity,
                         reference_type="challan",
                         reference_id=challan.id,
                         created_by=request.user,
                     )
-                except (Warehouse.DoesNotExist, Stock.DoesNotExist):
+                except Stock.DoesNotExist:
                     pass
 
             challan.save()
@@ -118,25 +119,52 @@ class ChallanViewSet(viewsets.ModelViewSet):
         log_action(request.user, "receive", challan)
         return Response(ChallanSerializer(challan).data)
 
+    @action(detail=True, methods=["get"])
+    def invoice(self, request, pk=None):
+        challan = self.get_object()
+        if challan.status != "delivered":
+            return Response(
+                {"error": "Invoice available only for delivered challans"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        items = []
+        total = Decimal("0.00")
+        for i, item in enumerate(challan.items.all(), 1):
+            qty = item.received_quantity or item.dispatched_quantity or item.ordered_quantity
+            line_total = qty * item.unit_price
+            total += line_total
+            items.append({
+                "sno": i,
+                "product": item.product.name,
+                "quantity": qty,
+                "unit_price": item.unit_price,
+                "total": line_total,
+            })
+        html = render_to_string("dispatch/challan_invoice.html", {
+            "challan": challan,
+            "items": items,
+            "total": total,
+            "outlet": challan.outlet,
+        })
+        return HttpResponse(html, content_type="text/html; charset=utf-8")
+
 
 class WastageViewSet(viewsets.ModelViewSet):
-    queryset = Wastage.objects.select_related("product", "factory").all()
+    queryset = Wastage.objects.select_related("product", "source").all()
     serializer_class = WastageSerializer
     permission_classes = [IsAuthenticated]
-    filterset_fields = ["factory", "reason", "product"]
+    filterset_fields = ["source", "reason", "product"]
     search_fields = ["wastage_number", "product__name"]
 
     def perform_create(self, serializer):
         wastage = serializer.save()
-        factory_wh_name = f"{wastage.factory.name} - Main"
         try:
-            fw = Warehouse.objects.get(name=factory_wh_name)
-            s = Stock.objects.get(product=wastage.product, warehouse=fw)
+            s = Stock.objects.get(product=wastage.product, source=wastage.source)
             s.quantity -= wastage.quantity
             s.save()
             StockMovement.objects.create(
                 product=wastage.product,
-                warehouse=fw,
+                source=wastage.source,
                 movement_type="wastage",
                 quantity_change=-wastage.quantity,
                 reference_type="wastage",
@@ -144,6 +172,6 @@ class WastageViewSet(viewsets.ModelViewSet):
                 notes=wastage.reason,
                 created_by=self.request.user,
             )
-        except (Warehouse.DoesNotExist, Stock.DoesNotExist):
+        except Stock.DoesNotExist:
             pass
         log_action(self.request.user, "create", wastage)

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Package, AlertTriangle, TrendingUp, ShoppingCart, ArrowUp, ArrowDown } from 'lucide-react'
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts'
 import api from '../lib/api'
-import type { Stock, SalesOrder } from '../types'
+import type { Stock, OutletOrder } from '../types'
 
 function StatCard({ icon: Icon, label, value, color, trend }: {
   icon: React.ElementType; label: string; value: string | number; color: string; trend?: { dir: 'up' | 'down'; text: string }
@@ -45,20 +45,20 @@ export default function Dashboard() {
     },
   })
 
-  const { data: salesData } = useQuery({
-    queryKey: ['recent-sales'],
+  const { data: ordersData } = useQuery({
+    queryKey: ['recent-orders'],
     queryFn: async () => {
-      const { data } = await api.get('/sales-orders/?page_size=10&ordering=-created_at')
-      return data as { count: number; results: SalesOrder[] }
+      const { data } = await api.get('/outlet-orders/?page_size=10&ordering=-created_at')
+      return data as { count: number; results: OutletOrder[] }
     },
   })
 
-  const chartData = (salesData?.results || []).map((so) => ({
-    name: so.so_number?.slice(-6) || '',
-    total: parseFloat(so.total || '0'),
+  const chartData = (ordersData?.results || []).map((o) => ({
+    name: o.order_number?.slice(-6) || '',
+    total: o.items.reduce((s, i) => s + parseFloat(i.unit_price) * i.quantity, 0),
   }))
 
-  const totalRevenue = salesData?.results?.reduce((s, o) => s + parseFloat(o.total || '0'), 0) || 0
+  const totalRevenue = chartData.reduce((s, d) => s + d.total, 0)
 
   return (
     <div className="animate-fade-in">
@@ -72,14 +72,14 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         <StatCard icon={Package} label="Total Products" value={productData ?? '...'} color="bg-blue-600" />
         <StatCard icon={AlertTriangle} label="Low Stock Items" value={alertData?.count ?? '...'} color="bg-amber-500" trend={{ dir: 'up', text: `${alertData?.count || 0} items below reorder` }} />
-        <StatCard icon={ShoppingCart} label="Recent Orders" value={salesData?.count ?? '...'} color="bg-emerald-600" />
-        <StatCard icon={TrendingUp} label="Total Revenue" value={`$${totalRevenue.toFixed(2)}`} color="bg-violet-600" trend={{ dir: 'up', text: 'From recent sales' }} />
+        <StatCard icon={ShoppingCart} label="Outlet Orders" value={ordersData?.count ?? '...'} color="bg-emerald-600" />
+        <StatCard icon={TrendingUp} label="Order Value" value={`$${totalRevenue.toFixed(2)}`} color="bg-violet-600" trend={{ dir: 'up', text: 'From recent orders' }} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div className="card">
           <div className="card-header">
-            <h2 className="font-semibold text-slate-900">Sales Trend</h2>
+            <h2 className="font-semibold text-slate-900">Orders Trend</h2>
           </div>
           <div className="card-body">
             <div className="h-72">
@@ -96,9 +96,9 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               ) : (
-                <div className="flex items-center justify-center h-full text-slate-400 text-sm">
-                  No sales data yet
-                </div>
+                  <div className="flex items-center justify-center h-full text-slate-400 text-sm">
+                    No order data yet
+                  </div>
               )}
             </div>
           </div>
@@ -115,7 +115,7 @@ export default function Dashboard() {
                   <thead>
                     <tr className="border-b border-slate-100">
                       <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Product</th>
-                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Warehouse</th>
+                      <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Source</th>
                       <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Qty</th>
                       <th className="text-left px-6 py-3 font-medium text-slate-500 text-xs uppercase tracking-wider">Reorder</th>
                     </tr>
@@ -124,7 +124,7 @@ export default function Dashboard() {
                     {alertData.results.slice(0, 5).map((item) => (
                       <tr key={item.id} className="border-b border-slate-50 hover:bg-slate-50 transition-colors">
                         <td className="px-6 py-3 font-medium text-slate-900">{item.product_name}</td>
-                        <td className="px-6 py-3 text-slate-600">{item.warehouse_name}</td>
+                        <td className="px-6 py-3 text-slate-600">{item.source_name}</td>
                         <td className="px-6 py-3">
                           <span className="badge-red">{item.quantity}</span>
                         </td>

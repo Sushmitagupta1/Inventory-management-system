@@ -24,7 +24,7 @@ class PortalViewSet(viewsets.GenericViewSet):
     def get_queryset(self):
         profile = self.request.user.outlet_profile
         return OutletOrder.objects.filter(outlet=profile.outlet).prefetch_related(
-            "items__product", "factory"
+            "items__product", "source"
         )
 
     @action(detail=False, methods=["get"])
@@ -51,7 +51,7 @@ class PortalViewSet(viewsets.GenericViewSet):
 
         with transaction.atomic():
             order = OutletOrder.objects.create(
-                factory=serializer.validated_data["factory"],
+                source=serializer.validated_data["source"],
                 outlet=profile.outlet,
                 notes=serializer.validated_data.get("notes", ""),
                 created_by=request.user,

@@ -2,27 +2,19 @@ import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Filter } from 'lucide-react'
 import api from '../lib/api'
-import type { Stock, Warehouse } from '../types'
+import type { Stock } from '../types'
 
 export default function StockPage() {
-  const [warehouseFilter, setWarehouseFilter] = useState('')
+  const [sourceFilter, setSourceFilter] = useState('')
   const [adjustModal, setAdjustModal] = useState<Stock | null>(null)
   const [adjustQty, setAdjustQty] = useState(0)
   const queryClient = useQueryClient()
 
-  const { data: warehouses } = useQuery({
-    queryKey: ['warehouses'],
-    queryFn: async () => {
-      const { data } = await api.get('/warehouses/?page_size=100')
-      return data as { results: Warehouse[] }
-    },
-  })
-
   const { data } = useQuery({
-    queryKey: ['stock', warehouseFilter],
+    queryKey: ['stock', sourceFilter],
     queryFn: async () => {
       const params: Record<string, string> = { page_size: '200' }
-      if (warehouseFilter) params.warehouse = warehouseFilter
+      if (sourceFilter) params.source = sourceFilter
       const { data } = await api.get('/stock/', { params })
       return data as { results: Stock[] }
     },
@@ -48,9 +40,8 @@ export default function StockPage() {
         </div>
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-slate-400" />
-          <select value={warehouseFilter} onChange={(e) => setWarehouseFilter(e.target.value)} className="input w-auto">
-            <option value="">All Warehouses</option>
-            {warehouses?.results.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+          <select value={sourceFilter} onChange={(e) => setSourceFilter(e.target.value)} className="input w-auto">
+            <option value="">All Sources</option>
           </select>
         </div>
       </div>
@@ -83,14 +74,14 @@ export default function StockPage() {
         <div className="table-container">
           <table className="w-full text-sm">
             <thead className="bg-slate-50">
-              <tr><th className="table-header px-4 py-3">Product</th><th className="table-header px-4 py-3">SKU</th><th className="table-header px-4 py-3">Warehouse</th><th className="table-header px-4 py-3">Quantity</th><th className="table-header px-4 py-3">Reorder</th><th className="table-header px-4 py-3 text-right">Actions</th></tr>
+              <tr><th className="table-header px-4 py-3">Product</th><th className="table-header px-4 py-3">SKU</th><th className="table-header px-4 py-3">Source</th><th className="table-header px-4 py-3">Quantity</th><th className="table-header px-4 py-3">Reorder</th><th className="table-header px-4 py-3 text-right">Actions</th></tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {data?.results.map((s) => (
                 <tr key={s.id} className={`hover:bg-slate-50 transition-colors ${s.quantity <= s.reorder_level ? 'bg-red-50/50' : ''}`}>
                   <td className="px-4 py-3 font-medium text-slate-900">{s.product_name}</td>
                   <td className="px-4 py-3 font-mono text-slate-600">{s.product_sku}</td>
-                  <td className="px-4 py-3 text-slate-600">{s.warehouse_name}</td>
+                  <td className="px-4 py-3 text-slate-600">{s.source_name}</td>
                   <td className="px-4 py-3">
                     <span className={`font-medium ${s.quantity <= s.reorder_level ? 'text-red-600' : 'text-slate-900'}`}>{s.quantity}</span>
                   </td>

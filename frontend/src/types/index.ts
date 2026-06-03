@@ -20,20 +20,13 @@ export interface Product {
   updated_at: string
 }
 
-export interface Warehouse {
-  id: number
-  name: string
-  location: string
-  created_at: string
-}
-
 export interface Stock {
   id: number
   product: number
   product_name: string
   product_sku: string
-  warehouse: number
-  warehouse_name: string
+  source: number
+  source_name: string
   quantity: number
   reorder_level: number
   updated_at: string
@@ -181,7 +174,7 @@ export interface ActivityLog {
   created_at: string
 }
 
-export interface Factory {
+export interface Source {
   id: number
   code: string
   name: string
@@ -242,8 +235,8 @@ export interface ChallanItem {
 export interface Challan {
   id: number
   challan_number: string
-  factory: number
-  factory_name: string
+  source: number
+  source_name: string
   outlet: number
   outlet_name: string
   order_date: string
@@ -263,8 +256,8 @@ export interface Challan {
 export interface Wastage {
   id: number
   wastage_number: string
-  factory: number
-  factory_name: string
+  source: number
+  source_name: string
   product: number
   product_name: string
   quantity: number
@@ -286,11 +279,11 @@ export interface OutletOrderItem {
 export interface OutletOrder {
   id: number
   order_number: string
-  factory: number
-  factory_name: string
+  source: number
+  source_name: string
   outlet: number
   outlet_name: string
-  status: 'pending' | 'accepted' | 'delivered' | 'cancelled'
+  status: 'pending' | 'accepted' | 'processing' | 'out_for_delivery' | 'delivered' | 'cancelled'
   notes: string
   created_by: number | null
   created_by_name: string

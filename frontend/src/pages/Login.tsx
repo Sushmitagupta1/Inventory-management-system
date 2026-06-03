@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import axios from 'axios'
 import { Package } from 'lucide-react'
 
@@ -7,15 +6,14 @@ export default function Login() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
-  const navigate = useNavigate()
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     try {
       const { data } = await axios.post('/api/token/', { username, password })
-      localStorage.setItem('access_token', data.access)
-      localStorage.setItem('refresh_token', data.refresh)
-      navigate('/')
+      sessionStorage.setItem('access_token', data.access)
+      sessionStorage.setItem('refresh_token', data.refresh)
+      window.location.href = '/'
     } catch {
       setError('Invalid credentials')
     }

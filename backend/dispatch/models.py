@@ -12,11 +12,11 @@ class Challan(models.Model):
         ("cancelled", "Cancelled"),
     ]
     challan_number = models.CharField(max_length=100, unique=True)
-    factory = models.ForeignKey(
-        "factories.Factory", on_delete=models.CASCADE, related_name="challans"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="challans"
     )
     outlet = models.ForeignKey(
-        "factories.Outlet", on_delete=models.CASCADE, related_name="challans"
+        "sources.Outlet", on_delete=models.CASCADE, related_name="challans"
     )
     order_date = models.DateField()
     order_time = models.TimeField(auto_now_add=True)
@@ -71,8 +71,8 @@ class Wastage(models.Model):
         ("returned", "Returned"),
     ]
     wastage_number = models.CharField(max_length=100, unique=True)
-    factory = models.ForeignKey(
-        "factories.Factory", on_delete=models.CASCADE, related_name="wastage_records"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="wastage_records"
     )
     product = models.ForeignKey("products.Product", on_delete=models.CASCADE)
     quantity = models.IntegerField()

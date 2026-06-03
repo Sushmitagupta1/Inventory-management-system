@@ -6,15 +6,17 @@ class OutletOrder(models.Model):
     STATUS_CHOICES = [
         ("pending", "Pending"),
         ("accepted", "Accepted"),
+        ("processing", "Processing"),
+        ("out_for_delivery", "Out for Delivery"),
         ("delivered", "Delivered"),
         ("cancelled", "Cancelled"),
     ]
     order_number = models.CharField(max_length=100, unique=True)
-    factory = models.ForeignKey(
-        "factories.Factory", on_delete=models.CASCADE, related_name="outlet_orders"
+    source = models.ForeignKey(
+        "sources.Source", on_delete=models.CASCADE, related_name="outlet_orders"
     )
     outlet = models.ForeignKey(
-        "factories.Outlet", on_delete=models.CASCADE, related_name="outlet_orders"
+        "sources.Outlet", on_delete=models.CASCADE, related_name="outlet_orders"
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
     notes = models.TextField(blank=True)

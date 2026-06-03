@@ -11,7 +11,7 @@ class OutletProfileSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OutletProfile
-        fields = ["id", "outlet", "outlet_name", "outlet_address", "outlet_contact", "created_at"]
+        fields = ["id", "outlet", "outlet_name", "outlet_address", "outlet_contact"]
 
 
 class PortalOrderCreateSerializer(serializers.ModelSerializer):
@@ -19,4 +19,4 @@ class PortalOrderCreateSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = OutletOrder
-        fields = ["id", "factory", "notes", "items"]
+        fields = ["id", "source", "notes", "items"]

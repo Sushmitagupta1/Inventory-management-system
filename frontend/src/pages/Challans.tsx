@@ -1,8 +1,8 @@
 import { useState, useCallback } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Plus, CheckCircle, Truck, Package, XCircle } from 'lucide-react'
+import { Plus, CheckCircle, Truck, Package, XCircle, FileText } from 'lucide-react'
 import api from '../lib/api'
-import type { Challan, Factory, Outlet } from '../types'
+import type { Challan, Source, Outlet } from '../types'
 
 const STATUS_COLORS: Record<string, string> = {
   pending: 'badge-yellow',
@@ -10,6 +10,7 @@ const STATUS_COLORS: Record<string, string> = {
   dispatched: 'badge-indigo',
   delivered: 'badge-green',
   disputed: 'badge-red',
+  cancelled: 'badge-red',
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -18,6 +19,7 @@ const STATUS_LABELS: Record<string, string> = {
   dispatched: 'Dispatched',
   delivered: 'Delivered',
   disputed: 'Disputed',
+  cancelled: 'Cancelled',
 }
 
 export default function Challans() {
@@ -27,7 +29,8 @@ export default function Challans() {
   const [dispatchVehicle, setDispatchVehicle] = useState('')
   const [dispatchDriver, setDispatchDriver] = useState('')
   const [receiveData, setReceiveData] = useState<Record<number, { received: number; damaged: number }>>({})
-  const [form, setForm] = useState({ factory: '', outlet: '', order_date: '' })
+  const [invoiceHtml, setInvoiceHtml] = useState<string | null>(null)
+  const [form, setForm] = useState({ source: '', outlet: '', order_date: '' })
   const queryClient = useQueryClient()
 
   const { data } = useQuery({
@@ -38,11 +41,11 @@ export default function Challans() {
     },
   })
 
-  const { data: factories } = useQuery({
-    queryKey: ['factories-list'],
+  const { data: sources } = useQuery({
+    queryKey: ['sources-list'],
     queryFn: async () => {
-      const { data } = await api.get('/factories/?page_size=100')
-      return data as { results: Factory[] }
+      const { data } = await api.get('/sources/?page_size=100')
+      return data as { results: Source[] }
     },
   })
 
@@ -57,7 +60,7 @@ export default function Challans() {
   const createMutation = useMutation({
     mutationFn: async () => {
       await api.post('/challans/', {
-        factory: Number(form.factory),
+        source: Number(form.source),
         outlet: Number(form.outlet),
         order_date: form.order_date || new Date().toISOString().split('T')[0],
       })
@@ -65,7 +68,7 @@ export default function Challans() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['challans'] })
       setShowForm(false)
-      setForm({ factory: '', outlet: '', order_date: '' })
+      setForm({ source: '', outlet: '', order_date: '' })
     },
   })
 
@@ -115,6 +118,14 @@ export default function Challans() {
       })
     }
 
+    if (c.status === 'delivered') {
+      btns.push({
+        label: 'Invoice',
+        icon: <FileText className="h-3.5 w-3.5" />,
+        onClick: () => fetchInvoice(c.id),
+      })
+    }
+
     return btns.length > 0 ? (
       <div className="flex gap-1 justify-end">
         {btns.map((b) => (
@@ -130,6 +141,11 @@ export default function Challans() {
       </div>
     ) : null
   }, [workflowMutation])
+
+  const fetchInvoice = async (id: number) => {
+    const { data } = await api.get(`/challans/${id}/invoice/`, { responseType: 'text' })
+    setInvoiceHtml(data as string)
+  }
 
   const handleReceive = (c: Challan) => {
     const payload: Record<string, number> = {}
@@ -161,10 +177,10 @@ export default function Challans() {
             </div>
             <div className="p-6 space-y-4">
               <div>
-                <label className="label">Factory</label>
-                <select value={form.factory} onChange={(e) => setForm({ ...form, factory: e.target.value })} className="input">
-                  <option value="">Select factory...</option>
-                  {factories?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                <label className="label">Source</label>
+                <select value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} className="input">
+                  <option value="">Select source...</option>
+                  {sources?.results.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
                 </select>
               </div>
               <div>
@@ -207,6 +223,17 @@ export default function Challans() {
                 <button onClick={() => dispatchMutation.mutate({ id: dispatchModal.id, vehicle_number: dispatchVehicle, driver_name: dispatchDriver })} className="btn-primary">Dispatch</button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {invoiceHtml && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setInvoiceHtml(null)}>
+          <div className="bg-white rounded-lg w-full max-w-4xl max-h-[90vh] overflow-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-slate-200 px-4 py-2 flex justify-end">
+              <button onClick={() => setInvoiceHtml(null)} className="btn-ghost text-sm">Close</button>
+            </div>
+            <iframe srcDoc={invoiceHtml} className="w-full h-[80vh]" title="Invoice" />
           </div>
         </div>
       )}
@@ -261,7 +288,7 @@ export default function Challans() {
             <thead className="bg-slate-50">
               <tr>
                 <th className="table-header px-4 py-3">Challan #</th>
-                <th className="table-header px-4 py-3">Factory</th>
+                <th className="table-header px-4 py-3">Source</th>
                 <th className="table-header px-4 py-3">Outlet</th>
                 <th className="table-header px-4 py-3">Date</th>
                 <th className="table-header px-4 py-3">Status</th>
@@ -272,7 +299,7 @@ export default function Challans() {
               {data?.results.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-4 py-3 font-mono font-medium text-slate-900">{c.challan_number}</td>
-                  <td className="px-4 py-3 text-slate-600">{c.factory_name}</td>
+                  <td className="px-4 py-3 text-slate-600">{c.source_name}</td>
                   <td className="px-4 py-3 text-slate-600">{c.outlet_name}</td>
                   <td className="px-4 py-3 text-slate-600">{c.order_date}</td>
                   <td className="px-4 py-3"><span className={STATUS_COLORS[c.status] || 'badge-slate'}>{STATUS_LABELS[c.status]}</span></td>
